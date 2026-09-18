@@ -61,7 +61,7 @@ package:
       echo "Building version $VERSION (release: $RELEASE)"
       ci/package.sh "$VERSION"
       ci/version.sh notes > build/release-notes.md
-      printf 'VERSION=%s\nRELEASE=%s\nPACKAGE=source-%s.tar.gz\n' "$VERSION" "$RELEASE" "$VERSION" > release.env
+      printf 'VERSION=%s\nRELEASE=%s\nPACKAGE=source-%s.tar.gz\nSOURCES=source-%s-src.tar.gz\n' "$VERSION" "$RELEASE" "$VERSION" "$VERSION" > release.env
   artifacts:
     name: "source-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA"
     paths:
@@ -176,17 +176,19 @@ upload:
         echo "Release v$VERSION already exists — refusing to overwrite it."
         exit 1
       fi
-      source_dir=build
+      app_dir=build
       if [ -f "signed/$PACKAGE" ]; then
-        source_dir=signed
+        app_dir=signed
         echo "Uploading the signed package."
       else
         echo "Uploading an unsigned package — the App Store will not take it."
       fi
-      for file in "$PACKAGE" "$PACKAGE.sha256"; do
-        curl -sS --fail-with-body --upload-file "$source_dir/$file" \
+      # The source archive travels with the package; the AGPL asks for it at
+      # the same place.
+      for path in "$app_dir/$PACKAGE" "$app_dir/$PACKAGE.sha256" "build/$SOURCES" "build/$SOURCES.sha256"; do
+        curl -sS --fail-with-body --upload-file "$path" \
           --header "JOB-TOKEN: $CI_JOB_TOKEN" \
-          "$api/packages/generic/source/$VERSION/$file"
+          "$api/packages/generic/source/$VERSION/$(basename "$path")"
       done
 
 release:
@@ -220,4 +222,6 @@ release:
         --ref "$CI_COMMIT_SHA" \
         --description "$description" \
         --assets-link "{\"name\":\"$PACKAGE\",\"url\":\"$assets/$PACKAGE\",\"link_type\":\"package\"}" \
-        --assets-link "{\"name\":\"$PACKAGE.sha256\",\"url\":\"$assets/$PACKAGE.sha256\",\"link_type\":\"other\"}"
+        --assets-link "{\"name\":\"$PACKAGE.sha256\",\"url\":\"$assets/$PACKAGE.sha256\",\"link_type\":\"other\"}" \
+        --assets-link "{\"name\":\"$SOURCES\",\"url\":\"$assets/$SOURCES\",\"link_type\":\"package\"}" \
+        --assets-link "{\"name\":\"$SOURCES.sha256\",\"url\":\"$assets/$SOURCES.sha256\",\"link_type\":\"other\"}"

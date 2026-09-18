@@ -58,13 +58,30 @@ if printf '%s\n' "$contents" | grep -qE '^source/(src|node_modules|\.git)/'; the
 	die 'package contains development files'
 fi
 
+# The AGPL wants the source belonging to this package. It travels next to the
+# package, which is not the same thing as a public repository.
+git rev-parse --git-dir >/dev/null 2>&1 || die 'not a git repository — cannot build the source archive'
+sources=source-$version-src.tar.gz
+git archive --format=tar.gz --prefix="source-$version/" -o "$out/$sources" HEAD
+
+source_contents=$(tar -tzf "$out/$sources")
+for required in "source-$version/src/main.ts" "source-$version/package.json" "source-$version/COPYING"; do
+	printf '%s\n' "$source_contents" | grep -qx "$required" || die "source archive is missing $required"
+done
+
+checksum() {
+	if command -v sha256sum >/dev/null 2>&1; then
+		sha256sum "$1" >"$1.sha256"
+	else
+		shasum -a 256 "$1" >"$1.sha256"
+	fi
+}
+
 (
 	cd "$out"
-	if command -v sha256sum >/dev/null 2>&1; then
-		sha256sum "$tarball" >"$tarball.sha256"
-	else
-		shasum -a 256 "$tarball" >"$tarball.sha256"
-	fi
+	checksum "$tarball"
+	checksum "$sources"
 )
 
 echo "package.sh: $out/$tarball ($(du -h "$out/$tarball" | cut -f1))"
+echo "package.sh: $out/$sources ($(du -h "$out/$sources" | cut -f1))"
