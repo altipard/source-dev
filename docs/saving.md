@@ -1,0 +1,75 @@
+# Speichern ohne stumm zu überschreiben
+
+Das MVP verspricht: bei zwischenzeitlicher Fremdänderung wird nicht überschrieben,
+sondern ein Konflikt gezeigt. Dieses Dokument hält fest, woran das hängt.
+
+## Der Mechanismus
+
+WebDAV liefert zu jeder Datei ein **ETag**. Wir merken uns das ETag beim Öffnen
+und schicken es beim Schreiben als `If-Match` mit. Passt es nicht mehr, antwortet
+der Server mit **412** und schreibt nichts.
+
+```
+GET  /remote.php/dav/files/admin/x.yml     → 200, ETag: "abc"
+PUT  … If-Match: "abc"                     → 204, ETag: "def"   (übernommen)
+PUT  … If-Match: "abc"  (veraltet)         → 412, Datei unverändert
+```
+
+Der Server entscheidet, nicht der Client. Es gibt kein Zeitfenster, in dem zwei
+Browser gleichzeitig „frei" sind.
+
+## Drei Fallen, alle an der Instanz gemessen
+
+### 1. Das ETag aus `GET` ist nicht das, was `If-Match` erwartet
+
+Apaches `mod_deflate` hängt bei komprimierten Antworten ein Suffix an:
+
+```
+ETag: "fec804b345285a507b408732226e2f9c-gzip"
+```
+
+Unverändert zurückgeschickt ergibt das **412** — bei *jedem* Speichern. Der
+Nutzer bekäme fortwährend Konflikte gemeldet, die es nicht gibt, und würde
+folgerichtig aufhören, der Anzeige zu glauben. `normalizeVersion()` entfernt das
+Suffix, ebenso das `W/` schwacher ETags, das `If-Match` nie trifft.
+
+Gegenprobe an der laufenden Instanz:
+
+| `If-Match` | Antwort |
+|---|---|
+| `"…-gzip"` wie gemeldet | 412 |
+| `"…"` ohne Suffix | 204 |
+| veraltet | 412, Inhalt unversehrt |
+
+### 2. `PUT` braucht den CSRF-Token, `GET` nicht
+
+Ohne den `requesttoken`-Header antwortet Nextcloud auf `PUT` mit **401** — nicht
+mit 403, was die Fehlersuche kurz in die falsche Richtung schickt. Der Token
+steht als `OC.requestToken` auf jeder angemeldeten Seite.
+
+### 3. Die neue Version steht in der Antwort auf `PUT`
+
+Das `ETag` der 204-Antwort ist die neue Version. Wer sie nicht übernimmt,
+erzeugt beim zweiten Speichern einen Konflikt gegen sich selbst. Fehlt der
+Header ausnahmsweise, holt der Adapter ihn per `HEAD` nach, statt ungeschützt
+weiterzuschreiben.
+
+## Größengrenzen
+
+`assessSize()` kennt zwei Schwellen:
+
+| ab | Verhalten |
+|---|---|
+| 2 MB | Öffnen, aber ohne Minimap |
+| 10 MB | Nur lesen |
+
+Eine Datei, die niemand öffnen kann, ist schlechter als eine, die man nicht
+bearbeiten kann — deshalb Lesen statt Verweigern. Die Zahlen sind gesetzt, nicht
+gemessen; sie gehören überprüft, sobald jemand Source auf einem Raspberry Pi
+benutzt (Vision: „läuft auf dem Raspberry Pi").
+
+## Was hier noch fehlt
+
+Slice 2 ersetzt die Konfliktmeldung durch einen Diff mit den beiden Fassungen
+und der Wahl zwischen ihnen. Bis dahin gilt: die Arbeit im Editor bleibt
+erhalten, geschrieben wird nichts.

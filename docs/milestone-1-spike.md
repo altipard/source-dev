@@ -156,11 +156,28 @@ Und `JSResourceLocator` sucht bei `addScript('source', 'main')` zuerst
 `main.mjs`, dann `main.js`. Das Bundle heißt deshalb `main.mjs`, und der
 handgeschriebene `emit_script_tag`-Aufruf im Template ist entfallen.
 
-### Befund 7 erledigt sich damit
+### Befund 7 erledigt sich für Produktion — nicht fürs Entwickeln
 
-`addScript` hängt den Cache-Buster an (`?v=2e517fd5-0`) und baut zusätzlich eine
-Import-Map, damit Einstiegspunkt und Import auf dieselbe URL zeigen. Der harte
-Reload nach jedem Build ist nicht mehr nötig.
+`addScript` hängt einen Cache-Buster an (`?v=2e517fd5-0`) und baut zusätzlich
+eine Import-Map, damit Einstiegspunkt und Import auf dieselbe URL zeigen. Das
+Problem aus Befund 7 — gar kein Buster — ist damit weg.
+
+Der Buster ist allerdings ein Hash der **App-Version**, nicht der Datei
+(`lib/private/TemplateLayout.php`):
+
+```php
+$hash = substr(md5($appVersion), 0, 8);
+```
+
+Für Nutzer ist das genau richtig: die URL ändert sich, wenn die App aktualisiert
+wird. Beim Entwickeln ändert ein Rebuild sie nie, und der Browser serviert
+weiter das alte Bundle. Die erste Fassung dieses Nachtrags schloss daraus zu
+früh, der harte Reload sei erledigt.
+
+Der Hebel steht zwei Zeilen darüber: bei `debug => true` lässt Nextcloud den
+Buster ganz weg, und die normale Revalidierung über den Dateizeitstempel greift.
+Das ist eine Eigenschaft der Entwicklungs-Instanz und liegt deshalb in
+`source-ops/nextcloud/config/zz-source-dev.config.php`, nicht in der App.
 
 ### Neu: das Stylesheet wurde nie geladen
 
