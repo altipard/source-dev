@@ -73,3 +73,21 @@ Ein GitLab-Release ist damit möglich. Für apps.nextcloud.com fehlen:
 - das Signaturzertifikat, das bei Nextcloud beantragt wird; ohne Signatur nimmt
   der Store kein Paket an
 - die Entscheidung aus `vision.md`, dass der Store zu 1.0 kommt
+
+## Warum in `package-lock.json` ein Eintrag von Hand steht
+
+`npm ci` besteht darauf, dass jede in `package.json` erreichbare Abhängigkeit
+in der Lockdatei ein Paket hat — auch jede optionale Plattform-Binärdatei.
+rolldown (über Vite) deklariert unter anderem
+`@rolldown/binding-openharmony-arm64`. Den `os`-Wert `openharmony` kennt npm
+nicht, also lässt es das Paket beim Schreiben der Lockdatei weg, verlangt es
+beim Lesen aber trotzdem. Ergebnis: `npm install` lokal grün, `npm ci` in der
+CI rot.
+
+Weder ein erneutes `npm install` noch `--os=openharmony --cpu=arm64` tragen es
+nach. Der Eintrag ist deshalb von Hand ergänzt, mit Version, Tarball-URL und
+Integrity aus der Registry — genau so, wie npm ihn schriebe, wenn es die
+Plattform kennen würde. Einmal vorhanden, bleibt er bei `npm install` erhalten.
+
+Fällt `npm ci` künftig mit `Missing: … from lock file` aus, ist es dieselbe
+Sache mit einer anderen Plattform.
