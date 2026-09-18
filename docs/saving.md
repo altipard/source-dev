@@ -92,6 +92,29 @@ Zieht der Server zwischen Anzeige und Auflösung noch einmal weiter, endet auch
 dem neueren Stand. Es gibt keinen Weg, der ungeprüft schreibt.
 
 
+## Der Browser-Cache darf die Datei nie liefern
+
+Der gefährlichste Fund des Projekts, und er lag hinter einer Aufgabe zur
+Barrierefreiheit verborgen. Ein `fetch` ohne Vorgabe holte Inhalt **und** ETag
+aus dem Browser-Cache:
+
+```
+fetch (Standard):    0 Bytes,  ETag "7e6964b7…"   ← veraltet
+fetch no-store:    394 Bytes,  ETag "49b9d714…"   ← echt
+```
+
+Sichtbar wurde es als leerer Editor bei einer 19-Zeilen-Datei. Die Folge wäre
+aber schlimmer gewesen als eine falsche Anzeige: Mit dem veralteten ETag hätte
+der Abgleich aus dem nächsten Abschnitt Inhalt und Version für „unverändert"
+gehalten und die echte Datei mit dem alten Stand überschrieben — genau der
+Datenverlust, den diese App verhindern soll.
+
+`read()` und die Versionsabfrage laufen deshalb mit `cache: no-store`. Eine
+Datei kommt nie aus einem HTTP-Cache.
+
+Aufgefallen ist er nur, weil die Datei zwischendurch von außen geändert wurde —
+also genau in der Lage, für die die Konflikterkennung gebaut ist.
+
 ## Eine verschobene Version ist noch kein Konflikt
 
 An der Instanz gemessen: **jede Metadaten-Änderung verschiebt das ETag**, ohne

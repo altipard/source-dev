@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { saveShortcutLabel, tabFocusHint } from './options'
+import { diffNavigationHint, saveShortcutLabel, tabFocusHint } from './options'
 
 describe('saveShortcutLabel', () => {
 	it('uses the command key on a Mac', () => {
@@ -25,5 +25,16 @@ describe('tabFocusHint', () => {
 	it('says what the shortcut does, not just what it is', () => {
 		expect(tabFocusHint('Win32')).toMatch(/tab/i)
 		expect(tabFocusHint('Win32')).toMatch(/focus/i)
+	})
+})
+
+describe('diffNavigationHint', () => {
+	it('names both directions, because stepping back matters as much', () => {
+		expect(diffNavigationHint()).toContain('F7')
+		expect(diffNavigationHint()).toMatch(/shift/i)
+	})
+
+	it('says what it is for, not just which key', () => {
+		expect(diffNavigationHint()).toMatch(/difference/i)
 	})
 })

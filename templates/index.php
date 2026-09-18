@@ -29,7 +29,10 @@ declare(strict_types=1);
 					<button id="source-keep-mine" type="button" class="primary"></button>
 				</span>
 			</div>
-			<p id="source-diff-summary"></p>
+			<p id="source-diff-summary">
+				<span id="source-diff-count"></span>
+				<span id="source-diff-hint" class="source-visually-hidden"></span>
+			</p>
 			<div id="source-diff"></div>
 		</section>
 

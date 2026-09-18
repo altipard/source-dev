@@ -64,6 +64,17 @@ describe('the Nextcloud WebDAV file store', () => {
 			expect(calls[0][0]).toBe('/remote.php/dav/files/admin/Meine%20Ordner/gr%C3%B6%C3%9Fe%20%26%20ma%C3%9F.conf')
 		})
 
+		it('never takes the file from the browser cache', async () => {
+			// Measured: a default fetch returned a stale, empty body with a stale
+			// ETag. Saving against that overwrites the real file. See docs/saving.md.
+			const { fetchMock, calls } = fetchReturning({ status: 200, etag: '"v1"', body: 'x' })
+			const store = createWebdavFileStore(SESSION, fetchMock as unknown as typeof fetch)
+
+			await store.read('/a.yml')
+
+			expect(calls[0][1].cache).toBe('no-store')
+		})
+
 		it('reports a missing file as such', async () => {
 			const { fetchMock } = fetchReturning({ status: 404 })
 			const store = createWebdavFileStore(SESSION, fetchMock as unknown as typeof fetch)
@@ -117,6 +128,15 @@ describe('the Nextcloud WebDAV file store', () => {
 			const error = await store.write('/a.yml', 'x', '"v1"').catch((e: unknown) => e)
 			expect(isLocked(error)).toBe(true)
 			expect(isConflict(error)).toBe(false)
+		})
+
+		it('asks for the version without the cache either', async () => {
+			const { fetchMock, calls } = fetchReturning({ status: 204 }, { status: 200, etag: '"v2"' })
+			const store = createWebdavFileStore(SESSION, fetchMock as unknown as typeof fetch)
+
+			await store.write('/a.yml', 'x', '"v1"')
+
+			expect(calls[1][1].cache).toBe('no-store')
 		})
 
 		it('does not hide any other refusal', async () => {

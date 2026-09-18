@@ -128,7 +128,28 @@ einzufügen.
 Freigabe-Links: siehe [share-links.md](share-links.md).
 
 
+## Den Unterschied hören statt sehen
+
+Die Textzeile („3 lines added, 3 lines removed.") sagt den Umfang, nicht den
+Inhalt. Monaco bringt dafür eine eigene Ansicht mit, die den Unterschied linear
+ausgibt — Sprungmarke, Zeilennummern beider Seiten, hinzugefügt und entfernt
+untereinander statt nebeneinander:
+
+```
+1/1: @@ -2,18 +2,4 @@
+ 1  #!/usr/bin/env python3
+ 3  # my note
+```
+
+Erreichbar mit **F7** und **Shift+F7**. Eine unsichtbare Zeile neben der
+Zusammenfassung sagt das an.
+
+**Gebunden wird auf dem Panel, nicht auf dem Editor.** `addCommand` wirkt nur,
+solange der Diff-Editor den Fokus hat — und beim Öffnen liegt der auf dem
+Abschnitt, damit die Konfliktmeldung angesagt wird. Dieselbe Lehre wie bei
+Escape und der Tab-Umschaltung: Monacos eigene Tastenbindungen erreichen diese
+Seite nicht zuverlässig; gebunden wird auf der Ebene, die die App kontrolliert.
+
 ### Offen
 
-- **Monacos barrierefreie Diff-Ansicht** ist nicht angebunden — die Textzeile
-  ist eine Zusammenfassung, kein Ersatz für das Vorlesen des Unterschieds.
+- Nichts aus dem Barrierefreiheits-Durchgang.

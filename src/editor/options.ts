@@ -14,3 +14,11 @@ export function tabFocusHint(platform: string): string {
 	const key = /mac/i.test(platform) ? '⌘M' : 'Ctrl+M'
 	return `Press ${key} to make the Tab key move focus out of the editor instead of indenting.`
 }
+
+/**
+ * Monaco's accessible diff viewer reads one difference at a time. Without this
+ * sentence nobody knows it exists. See docs/ui.md.
+ */
+export function diffNavigationHint(): string {
+	return 'Press F7 to read the next difference and Shift+F7 for the previous one.'
+}

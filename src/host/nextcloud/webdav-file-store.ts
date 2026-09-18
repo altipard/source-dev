@@ -30,6 +30,7 @@ export function createWebdavFileStore(
 		const response = await doFetch(urlFor(path), {
 			method: 'HEAD',
 			credentials: 'same-origin',
+			cache: 'no-store',
 			headers: headers(),
 		})
 		return normalizeVersion(response.headers.get('etag'))
@@ -37,9 +38,14 @@ export function createWebdavFileStore(
 
 	return {
 		async read(path: string): Promise<FileSnapshot> {
+			// Measured: a default fetch served a stale, empty body with a stale
+			// ETag. Saving against that overwrites the real file with old content,
+			// which is the one thing this app promises not to do.
+			// See docs/saving.md.
 			const response = await doFetch(urlFor(path), {
 				method: 'GET',
 				credentials: 'same-origin',
+				cache: 'no-store',
 				headers: headers(),
 			})
 			if (!response.ok) {
