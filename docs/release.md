@@ -16,7 +16,7 @@ GitLabs Default-Branch, sondern an die Variable `RELEASE_BRANCH` in
 
 | Anlass | Ergebnis |
 |---|---|
-| Push auf irgendeinen Zweig außer `main` | Tests, Typprüfung, installierbares Paket als Job-Artefakt (4 Wochen) |
+| Push auf irgendeinen Zweig außer `main` | Tests, Typprüfung, installierbares Paket und Quelltext-Archiv als Job-Artefakt (4 Wochen) |
 | Merge auf `main`, wenn seit dem letzten Tag ein `feat:` oder `fix:` dazukam | zusätzlich Tag `vX.Y.Z`, Paket in der Package Registry, GitLab-Release mit Changelog |
 | Merge auf `main` ohne solche Commits | kein Release, Pipeline bleibt grün |
 
@@ -73,6 +73,22 @@ Das Tarball entpackt sich zu `source/` und gehört in das `apps`- oder
 nicht genau ein `<version>`-Element hat, wenn Bundle, Template oder Stylesheet
 im Paket fehlen oder wenn `src/` oder `node_modules/` hineingeraten sind.
 
+## Das Quelltext-Archiv
+
+Jedes Release bringt zwei Archive: `source-<version>.tar.gz` zum Installieren
+und `source-<version>-src.tar.gz` zum Nachbauen. Das zweite entsteht aus
+`git archive HEAD`, enthält also genau die versionierten Dateien des
+Release-Commits — kein `js/`, kein `node_modules/`, keine Historie.
+
+Der Grund ist die AGPL: Wer das Paket bekommt, hat Anspruch auf den Quelltext
+dazu, und zwar „an derselben Stelle". Das Archiv daneben erfüllt das. Ein
+öffentliches Repository verlangt die Lizenz **nicht** — Historie, Issues und
+CI-Protokolle bleiben privat.
+
+Sollen die Notizen in `docs/` nicht mitreisen, hält eine Zeile
+`docs/ export-ignore` in `.gitattributes` sie zurück. Derzeit sind sie dabei,
+damit die Verweise im README nicht ins Leere zeigen.
+
 ## Was für den App Store noch fehlt
 
 Ein GitLab-Release ist damit möglich, und das Paket lässt sich auf einer
@@ -83,7 +99,9 @@ Instanz installieren. Für apps.nextcloud.com fehlen noch:
   danach `occ integrity:sign-app` als Schritt im `package`-Job und
   `appinfo/signature.json` im Paket.
 - **Eine öffentliche Download-URL.** Der Store holt das Tarball selbst ab; die
-  Package Registry eines privaten Projekts ist für ihn nicht erreichbar.
+  Package Registry eines privaten Projekts ist für ihn nicht erreichbar. Weil
+  `source-dev` privat bleibt, braucht es dafür einen anderen Ort — und dort
+  muss das Quelltext-Archiv danebenliegen.
 - **Einen Screenshot** samt `<screenshot>`-Eintrag. Das Element verlangt eine
   absolute HTTPS-URL, hängt also am selben Punkt wie die Download-URL.
 - die Entscheidung aus `vision.md`, dass der Store zu 1.0 kommt
