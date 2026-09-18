@@ -1,51 +1,40 @@
 export type LeaveChoice = 'save' | 'discard' | 'cancel'
 
+const LABELS: Record<LeaveChoice, string> = {
+	cancel: 'Cancel',
+	discard: 'Leave without saving',
+	save: 'Save and leave',
+}
+
 /**
- * A dialog of our own. window.confirm would block every later interaction with
- * the page, and the page is the editor.
+ * Uses the native dialog element rather than a div: showModal() brings the
+ * focus trap, the inert background, Escape and returning focus to whatever
+ * opened it — all of which have to be built and maintained by hand otherwise.
  */
-export function createLeavePrompt(root: HTMLElement): (fileName: string) => Promise<LeaveChoice> {
-	const text = root.querySelector<HTMLElement>('#source-ask-text')
-	const buttons: Array<[string, LeaveChoice]> = [
-		['#source-ask-cancel', 'cancel'],
-		['#source-ask-discard', 'discard'],
-		['#source-ask-save', 'save'],
-	]
-
-	const labels: Record<LeaveChoice, string> = {
-		cancel: 'Cancel',
-		discard: 'Leave without saving',
-		save: 'Save and leave',
+export function createLeavePrompt(dialog: HTMLDialogElement): (fileName: string) => Promise<LeaveChoice> {
+	const text = dialog.querySelector<HTMLElement>('#source-ask-text')
+	if (text === null) {
+		throw new Error('Source: the leave dialog is missing from the page')
 	}
 
-	let decide: ((choice: LeaveChoice) => void) | null = null
-
-	function close(choice: LeaveChoice): void {
-		root.hidden = true
-		decide?.(choice)
-		decide = null
-	}
-
-	for (const [selector, choice] of buttons) {
-		const button = root.querySelector<HTMLButtonElement>(selector)
-		if (button === null || text === null) {
-			throw new Error('Source: the leave dialog is missing from the page')
+	for (const choice of Object.keys(LABELS) as LeaveChoice[]) {
+		const button = dialog.querySelector<HTMLButtonElement>(`#source-ask-${choice}`)
+		if (button === null) {
+			throw new Error(`Source: the leave dialog has no ${choice} button`)
 		}
-		button.textContent = labels[choice]
-		button.addEventListener('click', () => close(choice))
+		button.textContent = LABELS[choice]
+		button.addEventListener('click', () => dialog.close(choice))
 	}
-
-	root.addEventListener('keydown', (event) => {
-		if (event.key === 'Escape') {
-			close('cancel')
-		}
-	})
 
 	return (fileName: string) =>
 		new Promise<LeaveChoice>((resolve) => {
-			text!.textContent = `${fileName} has unsaved changes.`
-			root.hidden = false
-			root.querySelector<HTMLButtonElement>('#source-ask-save')?.focus()
-			decide = resolve
+			text.textContent = `${fileName} has unsaved changes.`
+			dialog.addEventListener(
+				'close',
+				// Escape closes with an empty value, which means the user stays.
+				() => resolve((dialog.returnValue as LeaveChoice) || 'cancel'),
+				{ once: true },
+			)
+			dialog.showModal()
 		})
 }

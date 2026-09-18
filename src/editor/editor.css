@@ -1,3 +1,5 @@
+/* Sizes and colours come from Nextcloud's variables; see docs/ui.md. */
+
 #source-app {
 	display: flex;
 	flex-direction: column;
@@ -9,30 +11,60 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 16px;
-	padding: 6px 16px;
-	border-bottom: 1px solid var(--color-border);
+	gap: calc(var(--default-grid-baseline) * 4);
+	padding: calc(var(--default-grid-baseline) * 2) calc(var(--default-grid-baseline) * 4);
+	border-bottom: var(--border-width-input, 1px) solid var(--color-border);
 	background: var(--color-main-background);
 	color: var(--color-main-text);
-	font-size: 14px;
+	font-size: var(--default-font-size);
+}
+
+#source-left,
+#source-right {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--default-grid-baseline) * 3);
 }
 
 #source-name {
 	font-weight: 600;
 }
 
+#source-bar button,
+#source-conflict button {
+	margin: 0;
+	min-height: var(--default-clickable-area);
+	padding: 0 calc(var(--default-grid-baseline) * 3);
+	border-radius: var(--border-radius-element);
+	font-size: var(--default-font-size);
+}
+
 #source-status[data-tone='pending'] {
 	color: var(--color-text-maxcontrast);
 }
 
+/* No literal fallback: a fixed colour cannot be known to contrast with a theme
+   we have not seen. The main text colour always does. */
 #source-status[data-tone='warning'] {
-	color: var(--color-warning-text, #b35900);
+	color: var(--color-warning-text, var(--color-main-text));
 	font-weight: 600;
 }
 
 #source-editor {
 	flex: 1 1 auto;
 	min-height: 0;
+}
+
+.source-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
 }
 
 #source-conflict {
@@ -50,17 +82,25 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 16px;
-	padding: 8px 16px;
+	gap: calc(var(--default-grid-baseline) * 4);
+	padding: calc(var(--default-grid-baseline) * 2) calc(var(--default-grid-baseline) * 4);
 	background: var(--color-background-hover);
 	color: var(--color-main-text);
-	font-size: 14px;
+	font-size: var(--default-font-size);
 }
 
 #source-conflict-actions {
 	display: flex;
 	flex: 0 0 auto;
-	gap: 8px;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+#source-diff-summary {
+	margin: 0;
+	padding: 0 calc(var(--default-grid-baseline) * 4) calc(var(--default-grid-baseline) * 2);
+	background: var(--color-background-hover);
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small);
 }
 
 #source-diff {
@@ -68,51 +108,34 @@
 	min-height: 0;
 }
 
-#source-left,
-#source-right {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-}
-
-#source-bar button {
-	margin: 0;
-	min-height: 30px;
-	padding: 0 12px;
-	font-size: 13px;
-}
-
-/* A modal of our own: window.confirm would block the page for good. */
 #source-ask {
-	position: fixed;
-	inset: 0;
-	z-index: 10000;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	max-width: 480px;
+	padding: calc(var(--default-grid-baseline) * 5) calc(var(--default-grid-baseline) * 6);
+	border: none;
+	border-radius: var(--border-radius-container);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+}
+
+#source-ask::backdrop {
 	background: rgba(0, 0, 0, 0.4);
 }
 
-#source-ask[hidden] {
-	display: none;
-}
-
-#source-ask-box {
-	max-width: 480px;
-	padding: 20px 24px;
-	border-radius: var(--border-radius-large, 12px);
-	background: var(--color-main-background);
-	color: var(--color-main-text);
-	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
-}
-
 #source-ask-text {
-	margin: 0 0 16px;
-	font-size: 15px;
+	margin: 0 0 calc(var(--default-grid-baseline) * 4);
+	font-size: var(--default-font-size);
 }
 
 #source-ask-actions {
 	display: flex;
 	justify-content: flex-end;
-	gap: 8px;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+#source-ask button {
+	margin: 0;
+	min-height: var(--default-clickable-area);
+	padding: 0 calc(var(--default-grid-baseline) * 3);
+	border-radius: var(--border-radius-element);
+	font-size: var(--default-font-size);
 }

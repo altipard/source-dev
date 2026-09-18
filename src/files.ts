@@ -5,9 +5,10 @@
 import { DefaultType, registerFileAction, type ActionContext, type ActionContextSingle } from '@nextcloud/files'
 import { claimsByDefault, offersOpen } from './core/default-actions'
 
+// Material Symbols "code", outlined — the guidelines rule out custom icons.
 const ICON =
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' +
-	'<path fill="currentColor" d="M14.6 16.6 19.2 12l-4.6-4.6L16 6l6 6-6 6-1.4-1.4m-5.2 0L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4Z"/>' +
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">' +
+	'<path fill="currentColor" d="M320-240 80-480l240-240 57 57-184 184 183 183-56 56Zm320 0-57-57 184-184-183-183 56-56 240 240-240 240Z"/>' +
 	'</svg>'
 
 function singleFile(context: ActionContext): { path: string; mime: string } | null {

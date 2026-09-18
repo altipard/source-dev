@@ -10,36 +10,41 @@ import { readHostColors, onThemeChange } from './host/nextcloud/theme'
 import { createConflictPanel } from './editor/conflict-panel'
 import { createLeavePrompt } from './editor/leave-prompt'
 import { FONT_SIZE, saveShortcutLabel } from './editor/options'
-import { applyTheme } from './editor/theme'
 import { registerWorkers } from './editor/workers'
 import { type Status, statusLabel, statusTone } from './editor/status'
+import { applyTheme } from './editor/theme'
 import './editor/editor.css'
 
 registerWorkers()
 applyTheme(readHostColors())
 onThemeChange(() => applyTheme(readHostColors()))
 
-function requireElement(id: string): HTMLElement {
+function requireElement<T extends HTMLElement = HTMLElement>(id: string): T {
 	const element = document.getElementById(id)
 	if (element === null) {
 		throw new Error(`Source: #${id} is missing from the page`)
 	}
-	return element
+	return element as T
 }
 
 const nameElement = requireElement('source-name')
 const statusElement = requireElement('source-status')
+const announceElement = requireElement('source-announce')
 const editorElement = requireElement('source-editor')
 const conflictElement = requireElement('source-conflict')
-const backButton = requireElement('source-back') as HTMLButtonElement
-const saveButton = requireElement('source-save') as HTMLButtonElement
+const backButton = requireElement<HTMLButtonElement>('source-back')
+const saveButton = requireElement<HTMLButtonElement>('source-save')
 
 let leaving = false
 
 function show(status: Status): void {
-	statusElement.textContent = statusLabel(status)
+	const label = statusLabel(status)
+	statusElement.textContent = label
 	statusElement.dataset.tone = statusTone(status)
 	saveButton.disabled = status.kind !== 'dirty'
+
+	// role="status" is polite and easy to miss; a refused save must interrupt.
+	announceElement.textContent = statusTone(status) === 'warning' ? label : ''
 }
 
 async function start(): Promise<void> {
@@ -54,9 +59,42 @@ async function start(): Promise<void> {
 	nameElement.textContent = fileName
 	show({ kind: 'loading' })
 
+	const askBeforeLeaving = createLeavePrompt(requireElement<HTMLDialogElement>('source-ask'))
+
+	const leave = (): void => {
+		const folder = parentDirectory(path)
+		window.location.href = `${OC.generateUrl('/apps/files/files')}?dir=${encodeURIComponent(folder)}`
+	}
+
+	// Revealed before the file is fetched: a failed load must not strand anyone
+	// on a page with no way out. See docs/ui.md.
+	backButton.textContent = '← Back'
+	backButton.title = 'Back to the folder this file is in'
+	backButton.hidden = false
+
+	let isDirty = (): boolean => false
+	let save: () => Promise<boolean> = async () => true
+
+	backButton.addEventListener('click', () => {
+		void (async () => {
+			if (!isDirty()) {
+				leave()
+				return
+			}
+			const choice = await askBeforeLeaving(fileName)
+			if (choice === 'discard') {
+				leaving = true
+				leave()
+			} else if (choice === 'save' && (await save())) {
+				leave()
+			}
+		})()
+	})
+
 	const store = createWebdavFileStore(readSession())
 	const doc = await EditorDocument.open(store, path)
 	const languageId = resolveLanguage(path).languageId
+	isDirty = () => doc.isDirty
 
 	const size = assessSize(new Blob([doc.content]).size)
 	const editor = monaco.editor.create(editorElement, {
@@ -67,6 +105,10 @@ async function start(): Promise<void> {
 		readOnly: size === 'read-only',
 		minimap: { enabled: size === 'ok' },
 	})
+
+	saveButton.textContent = 'Save'
+	saveButton.title = `Save (${saveShortcutLabel(window.navigator.platform)})`
+	saveButton.hidden = false
 
 	show(size === 'read-only'
 		? { kind: 'failed', message: 'file too large to edit safely — opened read-only' }
@@ -83,8 +125,10 @@ async function start(): Promise<void> {
 		openConflict = null
 		panel.hide()
 		editorElement.hidden = false
+		saveButton.hidden = false
 		editor.setValue(doc.content)
 		show({ kind: doc.isDirty ? 'dirty' : 'clean' })
+		editor.focus()
 	}
 
 	const panel = createConflictPanel(conflictElement, {
@@ -122,11 +166,15 @@ async function start(): Promise<void> {
 		requireElement('source-take-theirs').textContent = 'Discard mine'
 		requireElement('source-keep-mine').textContent = 'Save my version'
 		editorElement.hidden = true
+		// One primary button on screen at a time, per the design guidelines.
+		saveButton.hidden = true
 		panel.show(openConflict, languageId)
 		show({ kind: 'conflict' })
+		// The editor just became hidden; without this, focus falls to the body.
+		conflictElement.focus()
 	}
 
-	async function save(): Promise<boolean> {
+	save = async (): Promise<boolean> => {
 		if (!doc.isDirty || openConflict !== null) {
 			return true
 		}
@@ -141,38 +189,11 @@ async function start(): Promise<void> {
 		}
 	}
 
-	const askBeforeLeaving = createLeavePrompt(requireElement('source-ask'))
-
-	const leave = (): void => {
-		const folder = parentDirectory(path)
-		window.location.href = `${OC.generateUrl('/apps/files/files')}?dir=${encodeURIComponent(folder)}`
-	}
-
-
-	backButton.textContent = '\u2190 Back'
-	backButton.title = 'Back to the folder this file is in'
-	backButton.hidden = false
-	backButton.addEventListener('click', () => {
-		void (async () => {
-			if (!doc.isDirty) {
-				leave()
-				return
-			}
-			const choice = await askBeforeLeaving(fileName)
-			if (choice === 'discard') {
-				leaving = true
-				leave()
-			} else if (choice === 'save' && (await save())) {
-				leave()
-			}
-		})()
-	})
-
-	saveButton.textContent = 'Save'
-	saveButton.title = `Save (${saveShortcutLabel(window.navigator.platform)})`
-	saveButton.hidden = false
 	saveButton.addEventListener('click', () => void save())
 
+	// Bound twice on purpose: Monaco's command fires inside the editor, the
+	// window listener everywhere else. A double call is harmless — see the
+	// in-flight guard in EditorDocument.save and its test.
 	editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save())
 	window.addEventListener('keydown', (event) => {
 		if ((event.ctrlKey || event.metaKey) && event.key === 's') {
