@@ -11,12 +11,11 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
-use OCP\IURLGenerator;
+use OCP\Util;
 
 class PageController extends Controller {
 	public function __construct(
 		IRequest $request,
-		private IURLGenerator $urlGenerator,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -24,13 +23,16 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		$response = new TemplateResponse(Application::APP_ID, 'index', [
-			'mainScript' => $this->urlGenerator->linkTo(Application::APP_ID, 'js/main.js'),
-		]);
+		// Resolves to main.mjs, which Nextcloud emits as type="module".
+		// See docs/milestone-1-spike.md, Nachtrag zu Befund 3.
+		Util::addScript(Application::APP_ID, 'main');
+		Util::addStyle(Application::APP_ID, 'main');
+
+		$response = new TemplateResponse(Application::APP_ID, 'index');
 
 		// Without this, worker-src falls back to script-src, which carries only a
 		// nonce — blocking every worker, same-origin ones included.
-		// See docs/milestone-1-spike.md.
+		// See docs/milestone-1-spike.md, Befund 1.
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedWorkerSrcDomain("'self'");
 		$response->setContentSecurityPolicy($csp);

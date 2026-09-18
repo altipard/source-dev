@@ -7,8 +7,10 @@ export default defineConfig({
 	base: '',
 
 	build: {
-		outDir: 'js',
-		emptyOutDir: true,
+		// Nextcloud looks for scripts under js/ and styles under css/, so the app
+		// root is the output root. Nothing but build output lives in either.
+		outDir: '.',
+		emptyOutDir: false,
 		target: 'es2022',
 		sourcemap: true,
 		rollupOptions: {
@@ -17,9 +19,11 @@ export default defineConfig({
 				// Required, not stylistic: Monaco's core worker resolves its URL via
 				// import.meta.url, which IIFE output leaves empty.
 				format: 'es',
-				entryFileNames: 'main.js',
-				chunkFileNames: 'chunk-[name]-[hash].js',
-				assetFileNames: '[name].[ext]',
+				// The .mjs extension is what makes Nextcloud emit type="module" and
+				// attach a cache buster. See docs/milestone-1-spike.md, Nachtrag.
+				entryFileNames: 'js/main.mjs',
+				chunkFileNames: 'js/chunk-[name]-[hash].js',
+				assetFileNames: 'css/[name].[ext]',
 			},
 		},
 	},
@@ -28,8 +32,8 @@ export default defineConfig({
 		format: 'es',
 		rollupOptions: {
 			output: {
-				entryFileNames: '[name].js',
-				chunkFileNames: 'chunk-[name]-[hash].js',
+				entryFileNames: 'js/[name].js',
+				chunkFileNames: 'js/chunk-[name]-[hash].js',
 			},
 		},
 	},

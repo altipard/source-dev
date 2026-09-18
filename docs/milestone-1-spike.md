@@ -134,3 +134,45 @@ der App-Version in `info.xml`.
 - Sprachumfang beschneiden, siehe Befund 5.
 - Verhalten auf öffentlichen Freigabe-Links noch nicht gemessen (Befund 2).
 - Cache-Buster für das Modul-Script (Befund 7).
+
+---
+
+## Nachtrag aus Slice 0 (Milestone 2)
+
+Drei Punkte dieses Berichts haben sich beim Bau des Gerüsts als falsch oder zu
+eng erwiesen. Der Bericht bleibt stehen, wie er war; hier steht, was gilt.
+
+### Befund 3 war zu eng: `Util::addScript()` ist doch der richtige Weg
+
+Der Zwang zum ES-Modul stimmt. Die Schlussfolgerung, das schließe
+`Util::addScript()` aus, stimmt nicht — ausgeschlossen war nur der falsche
+Dateiname. `lib/private/Template/functions.php` entscheidet über die Endung:
+
+```php
+$type = str_ends_with($fileName, '.mjs') ? 'module' : '';
+```
+
+Und `JSResourceLocator` sucht bei `addScript('source', 'main')` zuerst
+`main.mjs`, dann `main.js`. Das Bundle heißt deshalb `main.mjs`, und der
+handgeschriebene `emit_script_tag`-Aufruf im Template ist entfallen.
+
+### Befund 7 erledigt sich damit
+
+`addScript` hängt den Cache-Buster an (`?v=2e517fd5-0`) und baut zusätzlich eine
+Import-Map, damit Einstiegspunkt und Import auf dieselbe URL zeigen. Der harte
+Reload nach jedem Build ist nicht mehr nötig.
+
+### Neu: das Stylesheet wurde nie geladen
+
+Vite legt Monacos CSS als eigene Datei ab und bindet sie nicht ein. Der Spike
+lief 158 kB Monaco-CSS unbenutzt daneben her — sichtbar nur daran, dass das
+Bundle keinerlei Style-Injektion enthält:
+
+```
+$ grep -c "createElement('style')" js/main.mjs
+0
+```
+
+Der Editor war also nie vollständig gestylt; es fiel nicht auf, weil Monaco auch
+ohne sein Stylesheet etwas anzeigt. Der Build schreibt jetzt nach `js/` **und**
+`css/`, und der Controller lädt beides über `addScript`/`addStyle`.
