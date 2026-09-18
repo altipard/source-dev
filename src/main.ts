@@ -106,10 +106,19 @@ async function start(): Promise<void> {
 		minimap: { enabled: size === 'ok' },
 	})
 
-	// Monaco's own binding for this does not reach us, so it is bound here.
+	// addAction rather than addCommand: only an action carries a label, and only
+	// a label appears in the command palette and the context menu, with its key
+	// beside it. See docs/ui.md.
 	requireElement('source-tab-hint').textContent = tabFocusHint(window.navigator.platform)
-	editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyM, () => {
-		editor.trigger('source', 'editor.action.toggleTabFocusMode', null)
+	editor.addAction({
+		id: 'source.toggleTabFocus',
+		label: 'Toggle whether Tab moves focus out of the editor',
+		keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyM],
+		contextMenuGroupId: 'navigation',
+		contextMenuOrder: 2,
+		run: () => {
+			editor.trigger('source', 'editor.action.toggleTabFocusMode', null)
+		},
 	})
 
 	saveButton.textContent = 'Save'
@@ -201,10 +210,17 @@ async function start(): Promise<void> {
 
 	saveButton.addEventListener('click', () => void save())
 
-	// Bound twice on purpose: Monaco's command fires inside the editor, the
+	// Bound twice on purpose: Monaco's action fires inside the editor, the
 	// window listener everywhere else. A double call is harmless — see the
 	// in-flight guard in EditorDocument.save and its test.
-	editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save())
+	editor.addAction({
+		id: 'source.save',
+		label: 'Save',
+		keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
+		contextMenuGroupId: 'navigation',
+		contextMenuOrder: 1,
+		run: () => void save(),
+	})
 	window.addEventListener('keydown', (event) => {
 		if ((event.ctrlKey || event.metaKey) && event.key === 's') {
 			event.preventDefault()

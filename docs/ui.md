@@ -150,6 +150,51 @@ Abschnitt, damit die Konfliktmeldung angesagt wird. Dieselbe Lehre wie bei
 Escape und der Tab-Umschaltung: Monacos eigene Tastenbindungen erreichen diese
 Seite nicht zuverlässig; gebunden wird auf der Ebene, die die App kontrolliert.
 
+## Wo Tastenkombinationen stehen
+
+Drei Ebenen wurden geprüft. Nur zwei taugen.
+
+### Nextclouds vorgesehener Ort zeigt nichts an
+
+`IFileAction` kennt ein Feld `hotkey`, und die Typdefinition sagt, die
+Beschreibung erscheine „next to the hotkey in the shortcuts overview". Die
+Files-App füllt es auch — `Delete`, `S`, `F2`, `D`, `t`.
+
+An der Instanz gemessen: **im Kontextmenü steht keine einzige Taste**, nicht
+einmal `F2` neben „Umbenennen". Eine globale Übersicht existiert nicht;
+`KeyboardShortcutsSettings` gibt es nur innerhalb der photos-App als deren
+eigene Komponente. Das Feld ist funktionsfähig und zukunftssicher, als
+Auffindungsort heute aber wertlos.
+
+### Monaco hat zwei, und man muss die richtige API wählen
+
+```ts
+editor.addCommand(keybinding, handler)              // erscheint nirgends
+editor.addAction({ id, label, keybindings, … })     // Palette und Kontextmenü
+```
+
+Nur eine Aktion trägt ein `label`, und nur ein Label taucht in der
+Kommandopalette (F1) und im Rechtsklick-Menü auf, mit der Taste daneben. Alle
+Tastenkombinationen der App sind deshalb Aktionen, nicht Kommandos. Monaco
+weist im Kontextmenü selbst auf `Command Palette F1` hin.
+
+Zwei Bindungen laufen zusätzlich auf DOM-Ebene, weil Monacos Aktionen nur
+greifen, solange sein Editor den Fokus hat: Strg+S am Fenster und F7 am
+Konflikt-Panel. Beide prüfen vorher, ob der Editor den Fokus hat, damit nichts
+doppelt auslöst.
+
+### Die App selbst nennt die Taste dort, wo ihre Funktion sitzt
+
+| Taste | Wo sie steht |
+|---|---|
+| ⌘S / Strg+S | als Titel am Speichern-Knopf |
+| F7, Shift+F7 | sichtbar neben der Diff-Zusammenfassung — erscheint nur im Konfliktfall |
+| ⌘M / Strg+M | unsichtbar für Screenreader vor dem Editor, sichtbar über F1 |
+
+Die Tab-Umschaltung bleibt bewusst unsichtbar: Sie betrifft nur
+Tastaturnutzer, und eine Dauerzeile in der Leiste wäre für alle anderen
+Störung. Über die Palette und das Kontextmenü ist sie auffindbar.
+
 ### Offen
 
 - Nichts aus dem Barrierefreiheits-Durchgang.

@@ -31,7 +31,7 @@ declare(strict_types=1);
 			</div>
 			<p id="source-diff-summary">
 				<span id="source-diff-count"></span>
-				<span id="source-diff-hint" class="source-visually-hidden"></span>
+				<span id="source-diff-hint"></span>
 			</p>
 			<div id="source-diff"></div>
 		</section>

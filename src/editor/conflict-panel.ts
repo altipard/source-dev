@@ -44,11 +44,25 @@ export function createConflictPanel(root: HTMLElement, actions: ConflictActions)
 			fontSize: FONT_SIZE,
 		})
 
-		// Bound on the panel, not on the editor: Monaco's own binding only fires
-		// while the diff editor has focus, and on opening it does not.
-		// See docs/ui.md.
+		// In the palette and the context menu, with the key beside the label.
+		for (const [suffix, label, key, step] of [
+			['next', 'Read the next difference', monaco.KeyCode.F7, () => created.accessibleDiffViewerNext()],
+			['prev', 'Read the previous difference', monaco.KeyMod.Shift | monaco.KeyCode.F7, () => created.accessibleDiffViewerPrev()],
+		] as Array<[string, string, number, () => void]>) {
+			created.addAction({
+				id: `source.diff.${suffix}`,
+				label,
+				keybindings: [key],
+				contextMenuGroupId: 'navigation',
+				run: step,
+			})
+		}
+
+		// The action above only fires while the diff editor has focus, and on
+		// opening the focus is on the section so the conflict gets announced.
+		// This covers that gap without firing twice. See docs/ui.md.
 		root.addEventListener('keydown', (event) => {
-			if (event.key !== 'F7' || root.hidden) {
+			if (event.key !== 'F7' || root.hidden || diffContainer.contains(document.activeElement)) {
 				return
 			}
 			event.preventDefault()
