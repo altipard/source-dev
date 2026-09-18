@@ -1,4 +1,4 @@
-import * as monaco from 'monaco-editor'
+import * as monaco from './editor/monaco'
 import { type Conflict, EditorDocument } from './core/editor-document'
 import { assessSize } from './core/file-size'
 import { isConflict } from './core/file-store'

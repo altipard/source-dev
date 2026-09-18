@@ -1,4 +1,4 @@
-import * as monaco from 'monaco-editor'
+import * as monaco from './monaco'
 import { normalizeColor, themeKindFor } from '../core/theme'
 import type { HostColors } from '../host/nextcloud/theme'
 

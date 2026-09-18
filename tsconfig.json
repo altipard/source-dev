@@ -18,7 +18,12 @@
 			"vite/client",
 			"node",
 			"vitest/globals"
-		]
+		],
+		"paths": {
+			"monaco-vs/*": [
+				"./node_modules/monaco-editor/esm/vs/*"
+			]
+		}
 	},
 	"include": [
 		"src/**/*.ts",

@@ -1,7 +1,13 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+	resolve: {
+		// Monaco's exports map appends .js to every subpath, which makes its own
+		// stylesheets unreachable by package name. See docs/bundle.md.
+		alias: { 'monaco-vs': resolve(__dirname, 'node_modules/monaco-editor/esm/vs') },
+	},
+
 	// The app is served from /apps/source or /custom_apps/source depending on
 	// the instance; relative URLs work in both.
 	base: '',
@@ -12,7 +18,8 @@ export default defineConfig({
 		outDir: '.',
 		emptyOutDir: false,
 		target: 'es2022',
-		sourcemap: true,
+		// 18 MB of maps have no business in an App Store package.
+		sourcemap: mode !== 'production',
 		rollupOptions: {
 			input: {
 				// The editor, and a small script the Files app loads on every list.
@@ -41,4 +48,4 @@ export default defineConfig({
 			},
 		},
 	},
-})
+}))

@@ -1,4 +1,4 @@
-import * as monaco from 'monaco-editor'
+import * as monaco from './monaco'
 import type { Conflict } from '../core/editor-document'
 import { FONT_SIZE } from './options'
 

@@ -6,11 +6,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "watch": "vite build --watch",
+    "build": "npm run clean && vite build",
+    "watch": "vite build --watch --mode development",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "clean": "rm -rf js css"
   },
   "dependencies": {
     "@nextcloud/files": "^4.1.0",
