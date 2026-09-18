@@ -198,3 +198,25 @@ Störung. Über die Palette und das Kontextmenü ist sie auffindbar.
 ### Offen
 
 - Nichts aus dem Barrierefreiheits-Durchgang.
+
+## Das App-Icon
+
+Nextcloud bettet `img/app.svg` **wörtlich in die Seite ein** und färbt es nicht
+um. In der Apps-Liste steht das Icon zwischen den Glyphen der mitgelieferten
+Apps, die der Textfarbe folgen.
+
+Gemessen in Nextcloud 35, Apps-Liste:
+
+| Icon | helles Thema | dunkles Thema |
+|---|---|---|
+| schwarze Kontur (`stroke="#000"`) | sichtbar | schwarz auf schwarz, praktisch unsichtbar |
+| farbige Kachel | sichtbar, fällt als Farbfleck auf | sichtbar |
+| `stroke="currentColor"` | schwarz wie die Nachbarn | weiß wie die Nachbarn |
+
+Deshalb zeichnet das Icon mit `currentColor`. Die farbige Fassung liegt als
+`img/app-color.svg` daneben und steht im README.
+
+Nebenbefund: `/apps/theming/icon/<app>` liefert für diese App das
+Nextcloud-Logo statt des App-Icons — auch dann, wenn man das Icon der
+Files-App hineinlegt. Die Theming-Pipeline greift hier also gar nicht, das
+liegt an der App, nicht am SVG.
