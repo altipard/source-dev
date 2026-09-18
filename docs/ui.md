@@ -107,13 +107,28 @@ Auch die Fokus-Rückgabe ist ausgeschrieben statt dem Browser überlassen: er gi
 den Fokus an das zurück, was ihn vorher hatte, und das ist der Editor, wenn der
 Dialog per Klick geöffnet wurde.
 
+## Tab im Editor (SC 2.1.2)
+
+Gemessen: Tab fügt im Editor Einrückung ein und bewegt den Fokus **nicht**.
+Monacos eigener Umschalter war über `Ctrl+M` nicht erreichbar — ohne Abhilfe
+wäre der Editor eine Tastaturfalle.
+
+Deshalb bindet die App die Umschaltung selbst:
+
+```ts
+editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyM, () => {
+	editor.trigger('source', 'editor.action.toggleTabFocusMode', null)
+})
+```
+
+Und sagt es: eine unsichtbare Zeile vor dem Editor nennt die Tastenkombination
+der Plattform. Nachgewiesen — nach ⌘M verlässt Tab den Editor, ohne Einrückung
+einzufügen.
+
+Freigabe-Links: siehe [share-links.md](share-links.md).
+
+
 ### Offen
 
-- **Escape und Fokus-Rückgabe sind jetzt geprüft** — Dialog öffnet modal mit
-  Fokus auf „Cancel", Escape schließt, der Fokus kehrt zum Zurück-Knopf
-  zurück.
-- **Monacos Tab-Verhalten** ist nicht untersucht. Monaco fängt Tab für
-  Einrückung ab; ob der eingebaute Ausweg hier erreichbar ist, muss geprüft
-  werden, sonst ist es eine Tastaturfalle (SC 2.1.2).
 - **Monacos barrierefreie Diff-Ansicht** ist nicht angebunden — die Textzeile
   ist eine Zusammenfassung, kein Ersatz für das Vorlesen des Unterschieds.

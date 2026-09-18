@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { isConflict } from '../../core/file-store'
+import { isConflict, isLocked } from '../../core/file-store'
 import { createWebdavFileStore } from './webdav-file-store'
 
 const SESSION = { userId: 'admin', requestToken: 'tok-123' }
@@ -108,6 +108,15 @@ describe('the Nextcloud WebDAV file store', () => {
 
 			expect(await store.write('/a.yml', 'x', '"v1"')).toBe('"v2"')
 			expect(calls[1][1].method).toBe('HEAD')
+		})
+
+		it('tells a lock apart from a conflict', async () => {
+			const { fetchMock } = fetchReturning({ status: 423 })
+			const store = createWebdavFileStore(SESSION, fetchMock as unknown as typeof fetch)
+
+			const error = await store.write('/a.yml', 'x', '"v1"').catch((e: unknown) => e)
+			expect(isLocked(error)).toBe(true)
+			expect(isConflict(error)).toBe(false)
 		})
 
 		it('does not hide any other refusal', async () => {

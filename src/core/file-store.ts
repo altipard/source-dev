@@ -18,6 +18,21 @@ export class ConflictError extends Error {
 	}
 }
 
+/**
+ * Another app or user holds a lock. Measured case: opening a file through a
+ * public share link leaves the Text app's lock behind. See docs/saving.md.
+ */
+export class LockedError extends Error {
+	constructor(public readonly path: string) {
+		super(`Source: ${path} is locked by someone else`)
+		this.name = 'LockedError'
+	}
+}
+
+export function isLocked(error: unknown): error is LockedError {
+	return error instanceof LockedError || (error instanceof Error && error.name === 'LockedError')
+}
+
 // instanceof survives bundling here, but not a second copy of the module;
 // the name check keeps the answer stable either way.
 export function isConflict(error: unknown): error is ConflictError {

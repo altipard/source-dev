@@ -92,6 +92,38 @@ Zieht der Server zwischen Anzeige und Auflösung noch einmal weiter, endet auch
 dem neueren Stand. Es gibt keinen Weg, der ungeprüft schreibt.
 
 
+## Eine verschobene Version ist noch kein Konflikt
+
+An der Instanz gemessen: **jede Metadaten-Änderung verschiebt das ETag**, ohne
+die Datei anzufassen.
+
+```
+ETag ohne Sperre:  "6aacb8008ff55"
+ETag mit Sperre:   "6aacb80138199"    ← Inhalt unverändert
+```
+
+Dasselbe gilt für Schlagworte, Kommentare und Favoriten. Ungeprüft gemeldet
+hieße das: die Konfliktanzeige geht los, wo niemand den Inhalt berührt hat —
+und eine Warnung, die zu oft falsch liegt, wird ignoriert. Dann ist auch die
+richtige Warnung wertlos.
+
+`EditorDocument` liest bei einem 412 deshalb nach. Ist der gespeicherte Inhalt
+noch genau der, von dem wir ausgegangen sind, hat niemand etwas geändert, und
+es wird **einmal** gegen die neue Version geschrieben. Unterscheidet er sich,
+öffnet die Konfliktansicht. Ein zweites 412 ist jemand, der wirklich mit uns um
+die Datei ringt, und wird gemeldet.
+
+## Gesperrte Dateien
+
+Hält jemand anderes eine Sperre, antwortet der Server mit **423**. Das ist ein
+eigener Fall mit eigener Meldung — „Locked by another app or user" —, denn die
+Abhilfe ist eine andere als beim Konflikt: warten, nicht vergleichen.
+
+Aufgefallen ist er nebenbei: Das Öffnen einer Datei über einen Freigabe-Link
+hinterlässt eine Sperre der Text-App. Die eigene Sperre blockiert das eigene
+Schreiben allerdings nicht — ein `PUT` mit dem aktuellen ETag ging trotz Sperre
+durch.
+
 ## Kein automatisches Speichern
 
 „Text" speichert von selbst. Source nicht, und das ist eine Entscheidung, keine

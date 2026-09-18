@@ -168,3 +168,58 @@ describe('EditorDocument in conflict', () => {
 		expect(store.write).not.toHaveBeenCalled()
 	})
 })
+
+describe('EditorDocument when only the version moved', () => {
+	it('saves anyway when the stored content is still what we started from', async () => {
+		// A lock, a tag or a comment changes the ETag without touching the file.
+		// Measured against Nextcloud: locking alone rotates it. See docs/saving.md.
+		const store = storeHolding('one: 1\n', '"v1"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('one: 2\n')
+
+		let attempt = 0
+		store.read = vi.fn(async () => ({ content: 'one: 1\n', version: '"v-metadata"' }))
+		store.write = vi.fn(async (_p: string, _c: string, base: string) => {
+			attempt += 1
+			if (attempt === 1) {
+				throw new ConflictError('/a.yml')
+			}
+			expect(base).toBe('"v-metadata"')
+			return '"v2"'
+		})
+
+		await doc.save()
+
+		expect(attempt).toBe(2)
+		expect(doc.isDirty).toBe(false)
+		expect(doc.version).toBe('"v2"')
+	})
+
+	it('still refuses when the stored content really differs', async () => {
+		const store = storeHolding('one: 1\n', '"v1"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('mine\n')
+
+		store.read = vi.fn(async () => ({ content: 'theirs\n', version: '"v9"' }))
+		store.write = vi.fn(async () => {
+			throw new ConflictError('/a.yml')
+		})
+
+		await expect(doc.save()).rejects.toBeInstanceOf(ConflictError)
+		expect(doc.isDirty).toBe(true)
+	})
+
+	it('gives up rather than retrying forever', async () => {
+		const store = storeHolding('one: 1\n', '"v1"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('one: 2\n')
+
+		store.read = vi.fn(async () => ({ content: 'one: 1\n', version: '"v-metadata"' }))
+		store.write = vi.fn(async () => {
+			throw new ConflictError('/a.yml')
+		})
+
+		await expect(doc.save()).rejects.toBeInstanceOf(ConflictError)
+		expect(store.write).toHaveBeenCalledTimes(2)
+	})
+})

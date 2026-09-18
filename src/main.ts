@@ -1,7 +1,7 @@
 import * as monaco from './editor/monaco'
 import { type Conflict, EditorDocument } from './core/editor-document'
 import { assessSize } from './core/file-size'
-import { isConflict } from './core/file-store'
+import { isConflict, isLocked } from './core/file-store'
 import { resolveLanguage } from './core/language-registry'
 import { fileNameOf, parentDirectory } from './core/paths'
 import { pathFromLocation, readSession } from './host/nextcloud/session'
@@ -9,7 +9,7 @@ import { createWebdavFileStore } from './host/nextcloud/webdav-file-store'
 import { readHostColors, onThemeChange } from './host/nextcloud/theme'
 import { createConflictPanel } from './editor/conflict-panel'
 import { createLeavePrompt } from './editor/leave-prompt'
-import { FONT_SIZE, saveShortcutLabel } from './editor/options'
+import { FONT_SIZE, saveShortcutLabel, tabFocusHint } from './editor/options'
 import { registerWorkers } from './editor/workers'
 import { type Status, statusLabel, statusTone } from './editor/status'
 import { applyTheme } from './editor/theme'
@@ -106,6 +106,12 @@ async function start(): Promise<void> {
 		minimap: { enabled: size === 'ok' },
 	})
 
+	// Monaco's own binding for this does not reach us, so it is bound here.
+	requireElement('source-tab-hint').textContent = tabFocusHint(window.navigator.platform)
+	editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyM, () => {
+		editor.trigger('source', 'editor.action.toggleTabFocusMode', null)
+	})
+
 	saveButton.textContent = 'Save'
 	saveButton.title = `Save (${saveShortcutLabel(window.navigator.platform)})`
 	saveButton.hidden = false
@@ -155,6 +161,10 @@ async function start(): Promise<void> {
 	})
 
 	async function openConflictView(error: unknown): Promise<void> {
+		if (isLocked(error)) {
+			show({ kind: 'locked' })
+			return
+		}
 		if (!isConflict(error)) {
 			show({ kind: 'failed', message: String(error) })
 			return

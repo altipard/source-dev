@@ -18,6 +18,7 @@ declare(strict_types=1);
 		<!-- Carries what must interrupt: a refused save, a conflict. -->
 		<span id="source-announce" role="alert" class="source-visually-hidden"></span>
 
+		<p id="source-tab-hint" class="source-visually-hidden"></p>
 		<div id="source-editor"></div>
 
 		<section id="source-conflict" hidden tabindex="-1" aria-labelledby="source-conflict-text">

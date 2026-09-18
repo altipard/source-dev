@@ -1,4 +1,4 @@
-import { ConflictError, type FileSnapshot, type FileStore } from '../../core/file-store'
+import { ConflictError, LockedError, type FileSnapshot, type FileStore } from '../../core/file-store'
 import { normalizeVersion } from '../../core/file-version'
 
 export interface NextcloudSession {
@@ -65,6 +65,9 @@ export function createWebdavFileStore(
 
 			if (response.status === 412) {
 				throw new ConflictError(path)
+			}
+			if (response.status === 423) {
+				throw new LockedError(path)
 			}
 			if (!response.ok) {
 				throw new Error(`Source: could not write ${path} (HTTP ${response.status})`)

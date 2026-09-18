@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { saveShortcutLabel } from './options'
+import { saveShortcutLabel, tabFocusHint } from './options'
 
 describe('saveShortcutLabel', () => {
 	it('uses the command key on a Mac', () => {
@@ -13,5 +13,17 @@ describe('saveShortcutLabel', () => {
 
 	it('falls back to Ctrl when the platform is unknown', () => {
 		expect(saveShortcutLabel('')).toBe('Ctrl+S')
+	})
+})
+
+describe('tabFocusHint', () => {
+	it('names the platform key, because a wrong key is worse than none', () => {
+		expect(tabFocusHint('MacIntel')).toContain('⌘M')
+		expect(tabFocusHint('Win32')).toContain('Ctrl+M')
+	})
+
+	it('says what the shortcut does, not just what it is', () => {
+		expect(tabFocusHint('Win32')).toMatch(/tab/i)
+		expect(tabFocusHint('Win32')).toMatch(/focus/i)
 	})
 })

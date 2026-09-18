@@ -1,4 +1,4 @@
-import type { FileStore } from './file-store'
+import { isConflict, type FileStore } from './file-store'
 
 /** The two versions that met, and the one a write has to be based on. */
 export interface Conflict {
@@ -76,8 +76,7 @@ export class EditorDocument {
 		}
 
 		const content = this.current
-		this.inFlight = this.store
-			.write(this.path, content, this.currentVersion)
+		this.inFlight = this.writeOnce(content)
 			.then((version) => {
 				this.currentVersion = version
 				// Not `this.current`: the user may have typed on while we waited.
@@ -88,5 +87,28 @@ export class EditorDocument {
 			})
 
 		return this.inFlight
+	}
+
+	/**
+	 * A lock, a tag or a comment moves the stored version without touching the
+	 * file. That is not a conflict, and reporting it as one would teach the user
+	 * to ignore the warning. See docs/saving.md.
+	 */
+	private async writeOnce(content: string): Promise<string> {
+		try {
+			return await this.store.write(this.path, content, this.currentVersion)
+		} catch (error) {
+			if (!isConflict(error)) {
+				throw error
+			}
+
+			const latest = await this.store.read(this.path)
+			if (latest.content !== this.saved) {
+				throw error
+			}
+
+			// Exactly one retry: a second refusal is someone genuinely racing us.
+			return this.store.write(this.path, content, latest.version)
+		}
 	}
 }

@@ -9,11 +9,17 @@ describe('statusLabel', () => {
 			{ kind: 'dirty' },
 			{ kind: 'saving' },
 			{ kind: 'conflict' },
+			{ kind: 'locked' },
 			{ kind: 'failed', message: 'HTTP 507' },
 		]
 		for (const status of all) {
 			expect(statusLabel(status), status.kind).toMatch(/\S/)
 		}
+	})
+
+	it('says a lock cost nothing either, and that it is not a conflict', () => {
+		expect(statusLabel({ kind: 'locked' })).toMatch(/nothing was saved/i)
+		expect(statusLabel({ kind: 'locked' })).not.toMatch(/overwritten/i)
 	})
 
 	it('says plainly that a conflict cost nothing', () => {
