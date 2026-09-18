@@ -9,9 +9,11 @@ Edit code and configuration files in the browser with the editing model you know
 from VS Code: syntax highlighting, multiple cursors, regex search and replace,
 command palette.
 
-This release is a feasibility spike and not yet a usable editor.
+Files are saved through WebDAV, so versions, activity and sharing keep working
+as usual. A file changed by someone else in the meantime is never overwritten
+silently: both versions are shown side by side.
 	]]></description>
-	<version>0.1.0</version>
+	<version>0.2.0</version>
 	<licence>agpl</licence>
 	<author>Daniel Altiparmak</author>
 	<namespace>Source</namespace>

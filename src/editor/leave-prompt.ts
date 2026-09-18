@@ -26,15 +26,36 @@ export function createLeavePrompt(dialog: HTMLDialogElement): (fileName: string)
 		button.addEventListener('click', () => dialog.close(choice))
 	}
 
+	// Something on the Nextcloud page calls preventDefault on Escape, which
+	// suppresses the browser's own close request. Measured, see docs/ui.md.
+	dialog.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape' && dialog.open) {
+			event.stopPropagation()
+			dialog.close('cancel')
+		}
+	})
+
 	return (fileName: string) =>
 		new Promise<LeaveChoice>((resolve) => {
+			// The browser returns focus to whatever had it, which is the editor
+			// when the dialog was opened by a click. Name the target instead.
+			const opener = document.activeElement
+			const restore = (): void => {
+				const target = opener instanceof HTMLElement && opener.isConnected ? opener : null
+				;(target ?? dialog.ownerDocument.getElementById('source-back'))?.focus()
+			}
+
 			text.textContent = `${fileName} has unsaved changes.`
 			dialog.addEventListener(
 				'close',
-				// Escape closes with an empty value, which means the user stays.
-				() => resolve((dialog.returnValue as LeaveChoice) || 'cancel'),
+				() => {
+					restore()
+					// Escape closes with an empty value, which means the user stays.
+					resolve((dialog.returnValue as LeaveChoice) || 'cancel')
+				},
 				{ once: true },
 			)
+			dialog.returnValue = ''
 			dialog.showModal()
 		})
 }

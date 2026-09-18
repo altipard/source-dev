@@ -70,12 +70,48 @@ Geprüft gegen WCAG 2.2. Was daraufhin geändert wurde:
   doppelte Aufruf ist unschädlich: `EditorDocument.save()` gibt bei laufendem
   Schreibvorgang dieselbe Zusage zurück, und ein Test hält das fest.
 
+## Zwei Fallen des nativen `<dialog>` in Nextcloud
+
+Beide sind erst beim Benutzen aufgefallen, nicht beim Messen.
+
+### Nextcloud zeichnet auch den geschlossenen Dialog
+
+Der Server liefert einen alten HTML5-Reset aus:
+
+```css
+article, aside, dialog, figure, footer, header, hgroup, nav, section { display: block }
+```
+
+Die Zeile stammt aus einer Zeit, in der `<dialog>` keine eigene Bedeutung
+hatte. **Autoren-CSS schlägt das Browser-Stylesheet**, unabhängig von
+Spezifität — also gewinnt sie gegen `dialog:not([open]) { display: none }`.
+Folge: die Knöpfe liegen dauerhaft im Seitenfluss über dem Editor, und ein
+Klick ruft `close()` auf einem nicht offenen Dialog, also nichts. Abhilfe ist
+eine Zeile:
+
+```css
+#source-ask:not([open]) { display: none; }
+```
+
+### Escape wird auf der Seite abgefangen
+
+Gemessen: beim Ankommen am `window` ist `defaultPrevented === true`. Irgendetwas
+auf der Nextcloud-Seite unterdrückt die Standardaktion und damit die
+Schließanforderung des Browsers. Der Dialog behandelt Escape deshalb selbst.
+
+Ein früherer Kontrollversuch — ein unberührtes `<dialog>` in derselben Seite —
+schien zu zeigen, dass es am Testwerkzeug liegt. Er war wertlos: der
+Probe-Dialog lag in derselben Seite mit demselben Abfänger.
+
+Auch die Fokus-Rückgabe ist ausgeschrieben statt dem Browser überlassen: er gibt
+den Fokus an das zurück, was ihn vorher hatte, und das ist der Editor, wenn der
+Dialog per Klick geöffnet wurde.
+
 ### Offen
 
-- **Escape auf dem Dialog ist ungeprüft.** Der Kontrollversuch zeigt, dass ein
-  völlig unberührtes `<dialog>` in derselben Umgebung ebenfalls nicht auf
-  Escape reagiert — CDP-gesendete Tastendrücke lösen Chromes „close request"
-  nicht aus. Das Verhalten ist spezifiziert; es braucht eine Prüfung von Hand.
+- **Escape und Fokus-Rückgabe sind jetzt geprüft** — Dialog öffnet modal mit
+  Fokus auf „Cancel", Escape schließt, der Fokus kehrt zum Zurück-Knopf
+  zurück.
 - **Monacos Tab-Verhalten** ist nicht untersucht. Monaco fängt Tab für
   Einrückung ab; ob der eingebaute Ausweg hier erreichbar ist, muss geprüft
   werden, sonst ist es eine Tastaturfalle (SC 2.1.2).

@@ -108,6 +108,13 @@
 	min-height: 0;
 }
 
+/* Nextcloud ships an old HTML5 reset with `dialog { display: block }`. Author
+   CSS beats the browser's `dialog:not([open]) { display: none }`, so without
+   this the closed dialog sits in the page. See docs/ui.md. */
+#source-ask:not([open]) {
+	display: none;
+}
+
 #source-ask {
 	max-width: 480px;
 	padding: calc(var(--default-grid-baseline) * 5) calc(var(--default-grid-baseline) * 6);
