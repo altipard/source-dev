@@ -33,14 +33,24 @@ Commits seither:
 | `fix:` oder `perf:` | patch |
 | alles andere (`docs:`, `refactor:`, `chore:`, Merges) | keiner |
 
-Der höchste Bump im Bereich gewinnt. Gibt es noch keinen Tag, dient die Version
-in `appinfo/info.xml` als Ausgangspunkt — das ist der einzige Fall, in dem sie
-zählt.
+Der höchste Bump im Bereich gewinnt.
+
+Fehlt jeder Tag, **rät das Skript nicht**, sondern bricht ab. Sonst könnte ein
+Lauf ohne geholte Tags auf den Platzhalter im Repo zurückfallen und eine
+Version unterhalb des letzten Releases vergeben — und der Tag entstünde
+trotzdem. Für das allererste Release öffnet `SOURCE_FIRST_RELEASE=1` diesen
+Weg bewusst; dann dient die Version in `appinfo/info.xml` als Ausgangspunkt.
 
 Beim Bauen schreibt `ci/package.sh` die berechnete Version in die `info.xml`
-**im Paket**. Die Versionsnummern in `info.xml` und `package.json` im Repo
-wandern nicht mit; sie sind Entwicklungsplatzhalter. Wer im Repo wissen will,
-was veröffentlicht ist, schaut in die Tags.
+**im Paket**. Die Nummern in `info.xml`, `package.json` und `package-lock.json`
+stehen deshalb dauerhaft auf `0.0.0` — ein Platzhalter, den niemand für eine
+veröffentlichte Version halten soll. Wer wissen will, was draußen ist, schaut
+in die Tags.
+
+Die Referenzinstanz zeigt entsprechend `0.0.0` an, weil sie direkt auf dem
+Arbeitsverzeichnis läuft. Und weil Nextclouds Cache-Buster `?v=` aus dieser
+Nummer entsteht, ändert er sich im Entwicklungsablauf nie — siehe den Hinweis
+zum Browser-Cache in `CLAUDE.md`.
 
 Zweig-Builds bekommen eine Vorabversion: `0.3.0-dev.42.g1a2b3c4` — nächste
 Version, Pipeline-Nummer, Commit. Die sortiert nach semver unter `0.3.0` und ist
