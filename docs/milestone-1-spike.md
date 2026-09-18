@@ -182,9 +182,20 @@ wiederholt:
 | `debug => true` in der Instanz-Konfiguration | Lässt den `?v=`-Parameter weg. Wirkte genau einmal — weil sich dadurch die URL änderte. Danach greift `max-age=15778463` auf der neuen URL |
 | `<Location>` mit `Header always set Cache-Control` | Ersetzt den Header aus der `.htaccess` nicht, sondern tritt daneben. Gegen `immutable` in der zweiten Zeile kommt er nicht an |
 | Tiefere `.htaccess` ins App-Verzeichnis gemountet | Greift nicht, und Docker legt das fehlende Mount-Ziel als leere Datei im App-Repo an |
+| `<Directory>`-Block für das App-Verzeichnis | Verliert ebenfalls gegen die `.htaccess`, obwohl `AllowOverride All` gilt |
+| `occ config:app:set source installed_version` | Falscher Hebel. `AppManager::getAppVersion()` liest `$appInfo['version']` aus `info.xml`, nicht die App-Konfiguration |
 
-Ein harter Reload kostet einen Tastendruck. Das ist billiger als jede dieser
-Konstruktionen, und die Instanz bleibt der Produktion gleich.
+Der einzige Wert, der den Cache-Buster ändert, ist `<version>` in `info.xml`.
+Ihn bei jedem Build hochzuzählen hieße, bei jedem Build eine versionierte Datei
+zu ändern.
+
+**Die Lösung gehört an den Arbeitsplatz, nicht an die Instanz:** in den
+Chrome-DevTools unter *Network* das Häkchen „Disable cache", DevTools beim
+Entwickeln offen lassen. Umgeht den Cache vollständig, auch `immutable`.
+
+Für Nutzer ist hier nichts kaputt: bei einer neuen App-Version ändert sich die
+URL wie vorgesehen. Das Problem existiert nur in einem Ablauf, in dem sich die
+Dateien ändern, ohne dass die Version es tut.
 
 ### Neu: das Stylesheet wurde nie geladen
 
