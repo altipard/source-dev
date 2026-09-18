@@ -1,3 +1,5 @@
+<img src="img/app-color.svg" width="96" alt="">
+
 # Source
 
 Edit code and configuration files in Nextcloud, with the editing model you know

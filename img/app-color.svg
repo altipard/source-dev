@@ -1,0 +1,25 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Hintergrund -->
+  <rect width="512" height="512" rx="96" fill="#4A90D9"/>
+  <!-- Fenstertitelleiste -->
+  <rect x="64" y="88" width="384" height="52" rx="12" fill="#3A76B5"/>
+  <circle cx="100" cy="114" r="9" fill="#FF5F57"/>
+  <circle cx="132" cy="114" r="9" fill="#FEBC2E"/>
+  <circle cx="164" cy="114" r="9" fill="#28C840"/>
+  <!-- Editorfläche -->
+  <rect x="64" y="160" width="384" height="264" rx="12" fill="#FFFFFF"/>
+  <!-- Zeilennummern (subtil) -->
+  <g fill="#C9D6E3" font-family="monospace" font-size="26" text-anchor="end">
+    <text x="112" y="224">1</text>
+    <text x="112" y="276">2</text>
+    <text x="112" y="328">3</text>
+    <text x="112" y="380">4</text>
+  </g>
+  <!-- Code-Klammern als stilisiertes &lt;/&gt; -->
+  <g stroke="#4A90D9" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M 210 200 L 150 292 L 210 384"/>
+    <path d="M 302 200 L 362 292 L 302 384"/>
+  </g>
+  <!-- Schrägstrich -->
+  <line x1="277" y1="180" x2="235" y2="404" stroke="#4A90D9" stroke-width="22" stroke-linecap="round"/>
+</svg>
