@@ -13,7 +13,7 @@ Files are saved through WebDAV, so versions, activity and sharing keep working
 as usual. A file changed by someone else in the meantime is never overwritten
 silently: both versions are shown side by side.
 	]]></description>
-	<version>0.2.0</version>
+	<version>0.0.0</version>
 	<licence>agpl</licence>
 	<author>Daniel Altiparmak</author>
 	<namespace>Source</namespace>
