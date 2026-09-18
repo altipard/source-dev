@@ -67,3 +67,52 @@
 	flex: 1 1 auto;
 	min-height: 0;
 }
+
+#source-left,
+#source-right {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+#source-bar button {
+	margin: 0;
+	min-height: 30px;
+	padding: 0 12px;
+	font-size: 13px;
+}
+
+/* A modal of our own: window.confirm would block the page for good. */
+#source-ask {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.4);
+}
+
+#source-ask[hidden] {
+	display: none;
+}
+
+#source-ask-box {
+	max-width: 480px;
+	padding: 20px 24px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+#source-ask-text {
+	margin: 0 0 16px;
+	font-size: 15px;
+}
+
+#source-ask-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}

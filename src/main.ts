@@ -3,11 +3,13 @@ import { type Conflict, EditorDocument } from './core/editor-document'
 import { assessSize } from './core/file-size'
 import { isConflict } from './core/file-store'
 import { resolveLanguage } from './core/language-registry'
+import { fileNameOf, parentDirectory } from './core/paths'
 import { pathFromLocation, readSession } from './host/nextcloud/session'
 import { createWebdavFileStore } from './host/nextcloud/webdav-file-store'
 import { readHostColors, onThemeChange } from './host/nextcloud/theme'
 import { createConflictPanel } from './editor/conflict-panel'
-import { FONT_SIZE } from './editor/options'
+import { createLeavePrompt } from './editor/leave-prompt'
+import { FONT_SIZE, saveShortcutLabel } from './editor/options'
 import { applyTheme } from './editor/theme'
 import { registerWorkers } from './editor/workers'
 import { type Status, statusLabel, statusTone } from './editor/status'
@@ -29,10 +31,15 @@ const nameElement = requireElement('source-name')
 const statusElement = requireElement('source-status')
 const editorElement = requireElement('source-editor')
 const conflictElement = requireElement('source-conflict')
+const backButton = requireElement('source-back') as HTMLButtonElement
+const saveButton = requireElement('source-save') as HTMLButtonElement
+
+let leaving = false
 
 function show(status: Status): void {
 	statusElement.textContent = statusLabel(status)
 	statusElement.dataset.tone = statusTone(status)
+	saveButton.disabled = status.kind !== 'dirty'
 }
 
 async function start(): Promise<void> {
@@ -43,7 +50,8 @@ async function start(): Promise<void> {
 		return
 	}
 
-	nameElement.textContent = path.slice(path.lastIndexOf('/') + 1)
+	const fileName = fileNameOf(path)
+	nameElement.textContent = fileName
 	show({ kind: 'loading' })
 
 	const store = createWebdavFileStore(readSession())
@@ -118,18 +126,52 @@ async function start(): Promise<void> {
 		show({ kind: 'conflict' })
 	}
 
-	async function save(): Promise<void> {
+	async function save(): Promise<boolean> {
 		if (!doc.isDirty || openConflict !== null) {
-			return
+			return true
 		}
 		show({ kind: 'saving' })
 		try {
 			await doc.save()
 			show({ kind: 'clean' })
+			return true
 		} catch (error) {
 			await openConflictView(error)
+			return false
 		}
 	}
+
+	const askBeforeLeaving = createLeavePrompt(requireElement('source-ask'))
+
+	const leave = (): void => {
+		const folder = parentDirectory(path)
+		window.location.href = `${OC.generateUrl('/apps/files/files')}?dir=${encodeURIComponent(folder)}`
+	}
+
+
+	backButton.textContent = '\u2190 Back'
+	backButton.title = 'Back to the folder this file is in'
+	backButton.hidden = false
+	backButton.addEventListener('click', () => {
+		void (async () => {
+			if (!doc.isDirty) {
+				leave()
+				return
+			}
+			const choice = await askBeforeLeaving(fileName)
+			if (choice === 'discard') {
+				leaving = true
+				leave()
+			} else if (choice === 'save' && (await save())) {
+				leave()
+			}
+		})()
+	})
+
+	saveButton.textContent = 'Save'
+	saveButton.title = `Save (${saveShortcutLabel(window.navigator.platform)})`
+	saveButton.hidden = false
+	saveButton.addEventListener('click', () => void save())
 
 	editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save())
 	window.addEventListener('keydown', (event) => {
@@ -140,7 +182,8 @@ async function start(): Promise<void> {
 	})
 
 	window.addEventListener('beforeunload', (event) => {
-		if (doc.isDirty) {
+		// Leaving through our own dialog has already asked the question.
+		if (doc.isDirty && !leaving) {
 			event.preventDefault()
 		}
 	})

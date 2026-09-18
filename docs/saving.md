@@ -90,3 +90,27 @@ selbst. `adoptTheirs()` setzt deshalb beides, und ein Test hält das fest.
 Zieht der Server zwischen Anzeige und Auflösung noch einmal weiter, endet auch
 „Save my version" wieder im Konflikt — die Ansicht öffnet sich dann erneut mit
 dem neueren Stand. Es gibt keinen Weg, der ungeprüft schreibt.
+
+
+## Kein automatisches Speichern
+
+„Text" speichert von selbst. Source nicht, und das ist eine Entscheidung, keine
+Auslassung: eine halbfertige `docker-compose.yml` oder eine Nginx-Konfiguration
+mit einem Tippfehler soll nicht in dem Moment auf dem Server liegen, in dem sie
+getippt wird. Bei Prosa ist ein Zwischenstand harmlos, bei einer Konfiguration
+kann er einen Dienst kosten.
+
+Gespeichert wird deshalb nur ausdrücklich — über den Knopf oder Strg+S. Der
+Knopf trägt die Tastenkombination als Titel, damit sie nebenbei gelernt wird
+und der zweite Weg nicht geraten werden muss.
+
+## Verlassen mit ungespeicherten Änderungen
+
+Der Zurück-Knopf fragt und bietet drei Wege: speichern und gehen, verwerfen und
+gehen, oder bleiben. Zusätzlich greift `beforeunload`, falls jemand den Tab
+schließt statt den Knopf zu benutzen — außer beim Weg über unseren eigenen
+Dialog, denn dort ist die Frage schon gestellt worden.
+
+**Der Dialog ist selbst gebaut, nicht `window.confirm`.** Ein Browser-Dialog
+blockiert die Seite vollständig, solange er offen ist, und die Seite ist hier
+der Editor.
