@@ -14,14 +14,18 @@ export default defineConfig({
 		target: 'es2022',
 		sourcemap: true,
 		rollupOptions: {
-			input: resolve(__dirname, 'src/main.ts'),
+			input: {
+				// The editor, and a small script the Files app loads on every list.
+				main: resolve(__dirname, 'src/main.ts'),
+				files: resolve(__dirname, 'src/files.ts'),
+			},
 			output: {
 				// Required, not stylistic: Monaco's core worker resolves its URL via
 				// import.meta.url, which IIFE output leaves empty.
 				format: 'es',
 				// The .mjs extension is what makes Nextcloud emit type="module" and
 				// attach a cache buster. See docs/milestone-1-spike.md, Nachtrag.
-				entryFileNames: 'js/main.mjs',
+				entryFileNames: 'js/[name].mjs',
 				chunkFileNames: 'js/chunk-[name]-[hash].js',
 				assetFileNames: 'css/[name].[ext]',
 			},

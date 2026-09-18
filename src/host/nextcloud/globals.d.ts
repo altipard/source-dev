@@ -2,4 +2,5 @@
 declare const OC: {
 	requestToken: string
 	getCurrentUser(): { uid: string; displayName: string } | null
+	generateUrl(url: string): string
 }
