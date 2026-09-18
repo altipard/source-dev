@@ -65,14 +65,22 @@ im Paket fehlen oder wenn `src/` oder `node_modules/` hineingeraten sind.
 
 ## Was für den App Store noch fehlt
 
-Ein GitLab-Release ist damit möglich. Für apps.nextcloud.com fehlen:
+Ein GitLab-Release ist damit möglich, und das Paket lässt sich auf einer
+Instanz installieren. Für apps.nextcloud.com fehlen noch:
 
-- `COPYING` mit dem AGPL-Text und ein `README.md` — beides verlangt der Store,
-  und die AGPL verlangt den Lizenztext ohnehin im Paket
-- Screenshot sowie `<screenshot>`, `<bugs>` und `<repository>` in `info.xml`
-- das Signaturzertifikat, das bei Nextcloud beantragt wird; ohne Signatur nimmt
-  der Store kein Paket an
+- **Die Signatur.** Der Store nimmt nur signierte Pakete. Dafür braucht es ein
+  Zertifikat von Nextcloud (Antrag gegen `nextcloud/app-certificate-requests`),
+  danach `occ integrity:sign-app` als Schritt im `package`-Job und
+  `appinfo/signature.json` im Paket.
+- **Eine öffentliche Download-URL.** Der Store holt das Tarball selbst ab; die
+  Package Registry eines privaten Projekts ist für ihn nicht erreichbar.
+- **Einen Screenshot** samt `<screenshot>`-Eintrag. Das Element verlangt eine
+  absolute HTTPS-URL, hängt also am selben Punkt wie die Download-URL.
 - die Entscheidung aus `vision.md`, dass der Store zu 1.0 kommt
+
+Erledigt sind `<bugs>` und `<repository>` in der `info.xml` (ohne `<bugs>`
+validiert sie nicht gegen `info.xsd`), der AGPL-Text in `COPYING`, das
+`README.md` und das App-Icon in `img/app.svg`.
 
 ## Warum in `package-lock.json` ein Eintrag von Hand steht
 
