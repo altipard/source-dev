@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	  xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>source</id>
+	<name>Source</name>
+	<summary>Editor für Code- und Konfigurationsdateien</summary>
+	<description><![CDATA[
+Bearbeitet Code- und Konfigurationsdateien im Browser mit der Bedienung, die man
+von VS Code kennt: Syntax-Highlighting, Mehrfach-Cursor, Suchen und Ersetzen mit
+Regex, Command Palette.
+
+Diese Version ist ein Machbarkeits-Spike (Milestone 1) und noch kein nutzbarer
+Editor: sie prüft ausschließlich, ob die Sprach-Worker unter der Content
+Security Policy von Nextcloud starten.
+	]]></description>
+	<version>0.1.0</version>
+	<licence>agpl</licence>
+	<author>Daniel Altiparmak</author>
+	<namespace>Source</namespace>
+	<category>files</category>
+	<category>tools</category>
+	<dependencies>
+		<nextcloud min-version="30" max-version="35"/>
+	</dependencies>
+</info>
