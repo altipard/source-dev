@@ -5,15 +5,17 @@ import { isConflict } from './core/file-store'
 import { resolveLanguage } from './core/language-registry'
 import { pathFromLocation, readSession } from './host/nextcloud/session'
 import { createWebdavFileStore } from './host/nextcloud/webdav-file-store'
+import { readHostColors, onThemeChange } from './host/nextcloud/theme'
 import { createConflictPanel } from './editor/conflict-panel'
+import { FONT_SIZE } from './editor/options'
+import { applyTheme } from './editor/theme'
 import { registerWorkers } from './editor/workers'
 import { type Status, statusLabel, statusTone } from './editor/status'
 import './editor/editor.css'
 
 registerWorkers()
-
-// Monaco defaults to 12px, Nextcloud's interface sits at 15px.
-const FONT_SIZE = 14
+applyTheme(readHostColors())
+onThemeChange(() => applyTheme(readHostColors()))
 
 function requireElement(id: string): HTMLElement {
 	const element = document.getElementById(id)

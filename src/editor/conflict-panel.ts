@@ -1,5 +1,6 @@
 import * as monaco from 'monaco-editor'
 import type { Conflict } from '../core/editor-document'
+import { FONT_SIZE } from './options'
 
 export interface ConflictPanel {
 	show(conflict: Conflict, languageId: string): void
@@ -33,7 +34,7 @@ export function createConflictPanel(root: HTMLElement, actions: ConflictActions)
 				automaticLayout: true,
 				renderSideBySide: true,
 				originalEditable: false,
-				fontSize: 14,
+				fontSize: FONT_SIZE,
 			})
 			// Reopening after a second conflict would otherwise leak the old pair.
 			const previous = diffEditor.getModel()
