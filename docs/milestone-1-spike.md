@@ -159,8 +159,7 @@ handgeschriebene `emit_script_tag`-Aufruf im Template ist entfallen.
 ### Befund 7 erledigt sich für Produktion — nicht fürs Entwickeln
 
 `addScript` hängt einen Cache-Buster an (`?v=2e517fd5-0`) und baut zusätzlich
-eine Import-Map, damit Einstiegspunkt und Import auf dieselbe URL zeigen. Das
-Problem aus Befund 7 — gar kein Buster — ist damit weg.
+eine Import-Map. Das Problem aus Befund 7 — gar kein Buster — ist damit weg.
 
 Der Buster ist allerdings ein Hash der **App-Version**, nicht der Datei
 (`lib/private/TemplateLayout.php`):
@@ -170,14 +169,22 @@ $hash = substr(md5($appVersion), 0, 8);
 ```
 
 Für Nutzer ist das genau richtig: die URL ändert sich, wenn die App aktualisiert
-wird. Beim Entwickeln ändert ein Rebuild sie nie, und der Browser serviert
-weiter das alte Bundle. Die erste Fassung dieses Nachtrags schloss daraus zu
-früh, der harte Reload sei erledigt.
+wird. Beim Entwickeln ändert ein Rebuild sie nie. Dazu markiert Nextclouds
+`.htaccess` jedes Asset mit `?v=` als `immutable` — der Browser fragt also nicht
+einmal nach.
 
-Der Hebel steht zwei Zeilen darüber: bei `debug => true` lässt Nextcloud den
-Buster ganz weg, und die normale Revalidierung über den Dateizeitstempel greift.
-Das ist eine Eigenschaft der Entwicklungs-Instanz und liegt deshalb in
-`source-ops/nextcloud/config/zz-source-dev.config.php`, nicht in der App.
+**Beim Entwickeln hilft nur ein harter Reload.** Drei Versuche, das an der
+Instanz zu umgehen, sind gescheitert; sie stehen hier, damit sie niemand
+wiederholt:
+
+| Versuch | Warum er nicht trägt |
+|---|---|
+| `debug => true` in der Instanz-Konfiguration | Lässt den `?v=`-Parameter weg. Wirkte genau einmal — weil sich dadurch die URL änderte. Danach greift `max-age=15778463` auf der neuen URL |
+| `<Location>` mit `Header always set Cache-Control` | Ersetzt den Header aus der `.htaccess` nicht, sondern tritt daneben. Gegen `immutable` in der zweiten Zeile kommt er nicht an |
+| Tiefere `.htaccess` ins App-Verzeichnis gemountet | Greift nicht, und Docker legt das fehlende Mount-Ziel als leere Datei im App-Repo an |
+
+Ein harter Reload kostet einen Tastendruck. Das ist billiger als jede dieser
+Konstruktionen, und die Instanz bleibt der Produktion gleich.
 
 ### Neu: das Stylesheet wurde nie geladen
 

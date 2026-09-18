@@ -1,5 +1,12 @@
 import type { FileStore } from './file-store'
 
+/** The two versions that met, and the one a write has to be based on. */
+export interface Conflict {
+	mine: string
+	theirs: string
+	theirVersion: string
+}
+
 /**
  * One open file: its content, the version it was opened at, and whether it
  * still matches what was last written.
@@ -38,6 +45,26 @@ export class EditorDocument {
 
 	setContent(content: string): void {
 		this.current = content
+	}
+
+	/** Fetches what is on the server without disturbing the unsaved work. */
+	async loadConflict(): Promise<Conflict> {
+		const snapshot = await this.store.read(this.path)
+		return { mine: this.current, theirs: snapshot.content, theirVersion: snapshot.version }
+	}
+
+	/** Writes against the version that caused the conflict, ending it. */
+	async resolveWith(content: string, baseVersion: string): Promise<void> {
+		const version = await this.store.write(this.path, content, baseVersion)
+		this.current = content
+		this.saved = content
+		this.currentVersion = version
+	}
+
+	adoptTheirs(conflict: Conflict): void {
+		this.current = conflict.theirs
+		this.saved = conflict.theirs
+		this.currentVersion = conflict.theirVersion
 	}
 
 	async save(): Promise<void> {

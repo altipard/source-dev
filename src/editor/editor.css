@@ -14,7 +14,7 @@
 	border-bottom: 1px solid var(--color-border);
 	background: var(--color-main-background);
 	color: var(--color-main-text);
-	font-size: 13px;
+	font-size: 14px;
 }
 
 #source-name {
@@ -31,6 +31,39 @@
 }
 
 #source-editor {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+#source-conflict {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+
+#source-conflict[hidden] {
+	display: none;
+}
+
+#source-conflict-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 8px 16px;
+	background: var(--color-background-hover);
+	color: var(--color-main-text);
+	font-size: 14px;
+}
+
+#source-conflict-actions {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 8px;
+}
+
+#source-diff {
 	flex: 1 1 auto;
 	min-height: 0;
 }

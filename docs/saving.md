@@ -68,8 +68,25 @@ bearbeiten kann — deshalb Lesen statt Verweigern. Die Zahlen sind gesetzt, nic
 gemessen; sie gehören überprüft, sobald jemand Source auf einem Raspberry Pi
 benutzt (Vision: „läuft auf dem Raspberry Pi").
 
-## Was hier noch fehlt
+## Der Konflikt als Diff
 
-Slice 2 ersetzt die Konfliktmeldung durch einen Diff mit den beiden Fassungen
-und der Wahl zwischen ihnen. Bis dahin gilt: die Arbeit im Editor bleibt
-erhalten, geschrieben wird nichts.
+Ein 412 führt nicht zu einer Fehlermeldung, sondern zu einer Gegenüberstellung:
+links, was auf dem Server steht, rechts die eigene Fassung. Die rechte Seite ist
+bearbeitbar — damit ist der einfachste Fall, ein paar Zeilen von drüben zu
+übernehmen, ohne weitere Mechanik abgedeckt.
+
+Zwei Wege hinaus:
+
+| | Was passiert |
+|---|---|
+| **Save my version** | Schreibt den Inhalt der rechten Seite gegen die Version, die den Konflikt ausgelöst hat |
+| **Discard mine** | Übernimmt die Fassung des Servers, schreibt nichts |
+
+**Die Falle bei „Discard mine":** Es genügt nicht, den Inhalt zu übernehmen —
+die zugehörige Version muss mit. Wer nur den Text tauscht, speichert beim
+nächsten Mal gegen ein veraltetes ETag und erzeugt einen Konflikt gegen sich
+selbst. `adoptTheirs()` setzt deshalb beides, und ein Test hält das fest.
+
+Zieht der Server zwischen Anzeige und Auflösung noch einmal weiter, endet auch
+„Save my version" wieder im Konflikt — die Ansicht öffnet sich dann erneut mit
+dem neueren Stand. Es gibt keinen Weg, der ungeprüft schreibt.

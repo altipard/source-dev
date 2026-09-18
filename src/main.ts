@@ -1,19 +1,19 @@
 import * as monaco from 'monaco-editor'
-import { EditorDocument } from './core/editor-document'
+import { type Conflict, EditorDocument } from './core/editor-document'
 import { assessSize } from './core/file-size'
 import { isConflict } from './core/file-store'
 import { resolveLanguage } from './core/language-registry'
 import { pathFromLocation, readSession } from './host/nextcloud/session'
 import { createWebdavFileStore } from './host/nextcloud/webdav-file-store'
+import { createConflictPanel } from './editor/conflict-panel'
 import { registerWorkers } from './editor/workers'
 import { type Status, statusLabel, statusTone } from './editor/status'
 import './editor/editor.css'
 
 registerWorkers()
 
-const nameElement = requireElement('source-name')
-const statusElement = requireElement('source-status')
-const editorElement = requireElement('source-editor')
+// Monaco defaults to 12px, Nextcloud's interface sits at 15px.
+const FONT_SIZE = 14
 
 function requireElement(id: string): HTMLElement {
 	const element = document.getElementById(id)
@@ -22,6 +22,11 @@ function requireElement(id: string): HTMLElement {
 	}
 	return element
 }
+
+const nameElement = requireElement('source-name')
+const statusElement = requireElement('source-status')
+const editorElement = requireElement('source-editor')
+const conflictElement = requireElement('source-conflict')
 
 function show(status: Status): void {
 	statusElement.textContent = statusLabel(status)
@@ -41,29 +46,78 @@ async function start(): Promise<void> {
 
 	const store = createWebdavFileStore(readSession())
 	const doc = await EditorDocument.open(store, path)
+	const languageId = resolveLanguage(path).languageId
 
 	const size = assessSize(new Blob([doc.content]).size)
 	const editor = monaco.editor.create(editorElement, {
 		value: doc.content,
-		language: resolveLanguage(path).languageId,
+		language: languageId,
 		automaticLayout: true,
+		fontSize: FONT_SIZE,
 		readOnly: size === 'read-only',
 		minimap: { enabled: size === 'ok' },
 	})
 
-	if (size === 'read-only') {
-		show({ kind: 'failed', message: 'file too large to edit safely — opened read-only' })
-	} else {
-		show({ kind: 'clean' })
-	}
+	show(size === 'read-only'
+		? { kind: 'failed', message: 'file too large to edit safely — opened read-only' }
+		: { kind: 'clean' })
 
 	editor.onDidChangeModelContent(() => {
 		doc.setContent(editor.getValue())
 		show({ kind: doc.isDirty ? 'dirty' : 'clean' })
 	})
 
+	let openConflict: Conflict | null = null
+
+	function closeConflict(): void {
+		openConflict = null
+		panel.hide()
+		editorElement.hidden = false
+		editor.setValue(doc.content)
+		show({ kind: doc.isDirty ? 'dirty' : 'clean' })
+	}
+
+	const panel = createConflictPanel(conflictElement, {
+		keepMine(): void {
+			if (openConflict === null) {
+				return
+			}
+			const resolved = panel.resolvedContent()
+			const base = openConflict.theirVersion
+			show({ kind: 'saving' })
+			void doc
+				.resolveWith(resolved, base)
+				.then(closeConflict)
+				// The file moved on again while the conflict was open.
+				.catch((error: unknown) => void openConflictView(error))
+		},
+		takeTheirs(): void {
+			if (openConflict === null) {
+				return
+			}
+			doc.adoptTheirs(openConflict)
+			closeConflict()
+		},
+	})
+
+	async function openConflictView(error: unknown): Promise<void> {
+		if (!isConflict(error)) {
+			show({ kind: 'failed', message: String(error) })
+			return
+		}
+
+		openConflict = await doc.loadConflict()
+		requireElement('source-conflict-text').textContent =
+			'This file changed on the server. Nothing was overwritten. Left: on the server, right: yours.'
+		requireElement('source-take-theirs').textContent = 'Discard mine'
+		requireElement('source-keep-mine').textContent = 'Save my version'
+		editorElement.hidden = true
+		panel.show(openConflict, languageId)
+		show({ kind: 'conflict' })
+	}
+
 	async function save(): Promise<void> {
-		if (!doc.isDirty) {
+		if (!doc.isDirty || openConflict !== null) {
 			return
 		}
 		show({ kind: 'saving' })
@@ -71,8 +125,7 @@ async function start(): Promise<void> {
 			await doc.save()
 			show({ kind: 'clean' })
 		} catch (error) {
-			// Slice 2 turns this into a diff; until then the work is simply kept.
-			show(isConflict(error) ? { kind: 'conflict' } : { kind: 'failed', message: String(error) })
+			await openConflictView(error)
 		}
 	}
 

@@ -105,3 +105,66 @@ describe('EditorDocument', () => {
 		expect(store.write).toHaveBeenCalledTimes(1)
 	})
 })
+
+describe('EditorDocument in conflict', () => {
+	it('reports both versions and the version to write against', async () => {
+		const store = storeHolding('theirs\n', '"v9"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('mine\n')
+
+		expect(await doc.loadConflict()).toEqual({ mine: 'mine\n', theirs: 'theirs\n', theirVersion: '"v9"' })
+	})
+
+	it('leaves the document untouched while inspecting the conflict', async () => {
+		const store = storeHolding('theirs\n', '"v9"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('mine\n')
+
+		await doc.loadConflict()
+
+		expect(doc.content).toBe('mine\n')
+		expect(doc.isDirty).toBe(true)
+	})
+
+	it('writes the resolved content against the version that caused the conflict', async () => {
+		const store = storeHolding('theirs\n', '"v9"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('mine\n')
+		const conflict = await doc.loadConflict()
+
+		await doc.resolveWith('merged\n', conflict.theirVersion)
+
+		expect(store.writes).toEqual([['/a.yml', 'merged\n', '"v9"']])
+		expect(doc.content).toBe('merged\n')
+		expect(doc.isDirty).toBe(false)
+		expect(doc.version).toBe('"v2"')
+	})
+
+	it('refuses again when the file moved on a second time', async () => {
+		const store = storeHolding('theirs\n', '"v9"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('mine\n')
+		const conflict = await doc.loadConflict()
+		store.write = vi.fn(async () => {
+			throw new ConflictError('/a.yml')
+		})
+
+		await expect(doc.resolveWith('mine\n', conflict.theirVersion)).rejects.toBeInstanceOf(ConflictError)
+		expect(doc.content).toBe('mine\n')
+		expect(doc.isDirty).toBe(true)
+	})
+
+	it('takes the other version without writing anything back', async () => {
+		const store = storeHolding('theirs\n', '"v9"')
+		const doc = await EditorDocument.open(store, '/a.yml')
+		doc.setContent('mine\n')
+		const conflict = await doc.loadConflict()
+
+		doc.adoptTheirs(conflict)
+
+		expect(doc.content).toBe('theirs\n')
+		expect(doc.version).toBe('"v9"')
+		expect(doc.isDirty).toBe(false)
+		expect(store.write).not.toHaveBeenCalled()
+	})
+})
