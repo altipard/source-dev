@@ -90,6 +90,9 @@ if [ -n "$tag" ]; then
 	base=${tag#v}
 	range="$tag..HEAD"
 else
+	# Without tags the fallback could compute a version below one already
+	# released, and the tag would be created all the same.
+	[ "${SOURCE_FIRST_RELEASE:-}" = 1 ] || die 'no vX.Y.Z tag found — run git fetch --tags, or set SOURCE_FIRST_RELEASE=1 for the very first release'
 	base=$(repo_version)
 	range=HEAD
 fi

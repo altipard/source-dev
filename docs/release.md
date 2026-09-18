@@ -33,14 +33,24 @@ Commits seither:
 | `fix:` oder `perf:` | patch |
 | alles andere (`docs:`, `refactor:`, `chore:`, Merges) | keiner |
 
-Der höchste Bump im Bereich gewinnt. Gibt es noch keinen Tag, dient die Version
-in `appinfo/info.xml` als Ausgangspunkt — das ist der einzige Fall, in dem sie
-zählt.
+Der höchste Bump im Bereich gewinnt.
+
+Fehlt jeder Tag, **rät das Skript nicht**, sondern bricht ab. Sonst könnte ein
+Lauf ohne geholte Tags auf den Platzhalter im Repo zurückfallen und eine
+Version unterhalb des letzten Releases vergeben — und der Tag entstünde
+trotzdem. Für das allererste Release öffnet `SOURCE_FIRST_RELEASE=1` diesen
+Weg bewusst; dann dient die Version in `appinfo/info.xml` als Ausgangspunkt.
 
 Beim Bauen schreibt `ci/package.sh` die berechnete Version in die `info.xml`
-**im Paket**. Die Versionsnummern in `info.xml` und `package.json` im Repo
-wandern nicht mit; sie sind Entwicklungsplatzhalter. Wer im Repo wissen will,
-was veröffentlicht ist, schaut in die Tags.
+**im Paket**. Die Nummern in `info.xml`, `package.json` und `package-lock.json`
+stehen deshalb dauerhaft auf `0.0.0` — ein Platzhalter, den niemand für eine
+veröffentlichte Version halten soll. Wer wissen will, was draußen ist, schaut
+in die Tags.
+
+Die Referenzinstanz zeigt entsprechend `0.0.0` an, weil sie direkt auf dem
+Arbeitsverzeichnis läuft. Und weil Nextclouds Cache-Buster `?v=` aus dieser
+Nummer entsteht, ändert er sich im Entwicklungsablauf nie — siehe den Hinweis
+zum Browser-Cache in `CLAUDE.md`.
 
 Zweig-Builds bekommen eine Vorabversion: `0.3.0-dev.42.g1a2b3c4` — nächste
 Version, Pipeline-Nummer, Commit. Die sortiert nach semver unter `0.3.0` und ist
@@ -81,6 +91,68 @@ Instanz installieren. Für apps.nextcloud.com fehlen noch:
 Erledigt sind `<bugs>` und `<repository>` in der `info.xml` (ohne `<bugs>`
 validiert sie nicht gegen `info.xsd`), der AGPL-Text in `COPYING`, das
 `README.md` und das App-Icon in `img/app.svg`.
+
+## Signatur
+
+Die Stufe `sign` liegt zwischen `package` und `release` und **existiert nur,
+wenn zwei CI-Variablen gesetzt sind**. Fehlen sie, überspringt GitLab den Job,
+und `upload` schreibt in sein Protokoll, dass ein unsigniertes Paket hochgeht.
+Nichts bricht, es fehlt nur die Signatur.
+
+### Das Zertifikat besorgen
+
+Nextcloud stellt Zertifikate je App-ID aus. Der Ablauf:
+
+```bash
+openssl req -nodes -newkey rsa:4096 -keyout source.key -out source.csr \
+  -subj "/CN=source"
+```
+
+Die `source.csr` kommt als Pull Request nach
+`nextcloud/app-certificate-requests`; zurück kommt `source.crt`. Der private
+Schlüssel verlässt dabei nie den eigenen Rechner.
+
+### In GitLab hinterlegen
+
+Beide Dateien werden base64-kodiert als **maskierte, geschützte** CI-Variablen
+eingetragen (Settings → CI/CD → Variables):
+
+| Variable | Inhalt |
+|---|---|
+| `APP_CERTIFICATE_B64` | `base64 -i source.crt` |
+| `APP_PRIVATE_KEY_B64` | `base64 -i source.key` |
+
+Base64 in einer Zeile, weil GitLab nur einzeilige Werte maskieren kann. Der
+Job dekodiert sie unter `umask 077` nach `/tmp` und lässt sie dort.
+
+### Was der Job tut
+
+`occ integrity:sign-app` braucht eine laufende Nextcloud, nicht nur openssl —
+deshalb installiert der Job im Image `nextcloud:35-apache` eine
+SQLite-Instanz, signiert das entpackte Paket und schreibt
+`appinfo/signature.json` hinein.
+
+Danach prüft er die eigene Arbeit: das signierte Verzeichnis wandert nach
+`custom_apps`, die App wird aktiviert, und erst dann läuft
+`occ integrity:check-app source`. Es zählt nicht, dass wir signiert haben,
+sondern dass ein Server die Signatur annimmt.
+
+Drei Verhaltensweisen von `integrity:check-app`, gemessen in Nextcloud 35,
+die das Gate so aussehen lassen, wie es aussieht:
+
+| Lage | Exit | Ausgabe |
+|---|---|---|
+| App nicht aktiviert | 0 | `App signature not found, skipping` — die Prüfung findet gar nicht statt |
+| Signatur ungültig | 1 | `Certificate is not valid.` |
+| keine Signatur im Paket | 0 | `App signature not found, skipping` |
+
+Der Job scheitert deshalb bei Exit ungleich 0 **und** bei jeder Ausgabe, die
+nach übersprungener Prüfung klingt. Ein stiller Erfolg ist die einzige Lage,
+die durchgeht.
+
+Das signierte Tarball landet in `signed/`, `upload` bevorzugt es gegenüber dem
+unsignierten aus `build/`, und das Release trägt den Vermerk, dass es signiert
+ist.
 
 ## Warum in `package-lock.json` ein Eintrag von Hand steht
 
