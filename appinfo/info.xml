@@ -3,15 +3,13 @@
 	  xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 	<id>source</id>
 	<name>Source</name>
-	<summary>Editor für Code- und Konfigurationsdateien</summary>
+	<summary>Editor for code and configuration files</summary>
 	<description><![CDATA[
-Bearbeitet Code- und Konfigurationsdateien im Browser mit der Bedienung, die man
-von VS Code kennt: Syntax-Highlighting, Mehrfach-Cursor, Suchen und Ersetzen mit
-Regex, Command Palette.
+Edit code and configuration files in the browser with the editing model you know
+from VS Code: syntax highlighting, multiple cursors, regex search and replace,
+command palette.
 
-Diese Version ist ein Machbarkeits-Spike (Milestone 1) und noch kein nutzbarer
-Editor: sie prüft ausschließlich, ob die Sprach-Worker unter der Content
-Security Policy von Nextcloud starten.
+This release is a feasibility spike and not yet a usable editor.
 	]]></description>
 	<version>0.1.0</version>
 	<licence>agpl</licence>

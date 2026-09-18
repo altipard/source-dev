@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-// Monaco 0.56 erzeugt seinen Kern-Worker (editorWorkerService) ueber einen
-// eigenen Descriptor, der die URL aus import.meta.url ableitet und den Worker
-// mit type="module" startet. Dieser Pfad fragt MonacoEnvironment NICHT.
-// Ein klassisches Script-Tag (Util::addScript) laesst import.meta leer, der
-// Worker scheitert, und Monaco faellt still auf den Hauptthread zurueck.
-// Deshalb wird das Bundle als ES-Modul eingebunden.
 /** @var array{mainScript: string} $_ */
 $mainScript = $_['mainScript'];
 ?>
@@ -24,8 +18,11 @@ $mainScript = $_['mainScript'];
 </style>
 
 <div id="source-spike">
-	<div id="source-status" role="status">Initialisiere …</div>
+	<div id="source-status" role="status">Loading…</div>
 	<div id="source-editor"></div>
 </div>
 
-<?php emit_script_tag($mainScript, '', 'module'); ?>
+<?php
+// Must be a module: Monaco's core worker resolves its URL via import.meta.url,
+// which classic script tags leave empty. Rules out Util::addScript().
+emit_script_tag($mainScript, '', 'module');

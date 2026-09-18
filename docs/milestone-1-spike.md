@@ -114,6 +114,18 @@ dadurch bis zu 60 Sekunden lang nicht — ein Fehlerbild, das leicht als
 Anwendungsfehler missgedeutet wird. Behoben in
 `source-ops/nextcloud/php/zz-source-dev.ini`.
 
+## Befund 7 — `linkTo()` liefert keinen Cache-Buster
+
+`Util::addScript()` hängt automatisch `?v=<hash>` an und invalidiert damit den
+Browser-Cache bei jedem App-Update. `IURLGenerator::linkTo()`, das wegen Befund 3
+an seine Stelle tritt, tut das **nicht**.
+
+Folge: Nach einem Update laden Browser weiterhin das alte Bundle. Im Spike ist
+das aufgetreten und sah zunächst nach einem Build-Fehler aus.
+
+Milestone 2 braucht daher einen eigenen Cache-Buster im Template, gespeist aus
+der App-Version in `info.xml`.
+
 ---
 
 ## Offene Punkte für Milestone 2
@@ -121,3 +133,4 @@ Anwendungsfehler missgedeutet wird. Behoben in
 - Layout: die Seite nutzt Nextclouds App-Container noch nicht (kosmetisch).
 - Sprachumfang beschneiden, siehe Befund 5.
 - Verhalten auf öffentlichen Freigabe-Links noch nicht gemessen (Befund 2).
+- Cache-Buster für das Modul-Script (Befund 7).

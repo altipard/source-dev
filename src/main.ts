@@ -1,19 +1,8 @@
 /**
- * Milestone 1 — Machbarkeits-Spike.
+ * Milestone 1 spike: do Monaco's workers start under Nextcloud's CSP?
  *
- * Frage: Starten Monacos Worker unter der Content Security Policy von
- * Nextcloud, ohne dass blob: erlaubt werden muss?
- *
- * WICHTIG — warum nicht einfach auf Marker geprueft wird:
- * Monaco faellt bei blockierten Workern still auf den Hauptthread zurueck und
- * liefert dieselben Diagnosen. Marker beweisen also gar nichts. Ein erster
- * Versuch dieses Spikes ist genau daran gescheitert und hat "bestanden"
- * gemeldet, obwohl kein einziger Worker lief.
- *
- * Deshalb wird hier direkt gemessen: der Worker-Konstruktor wird umschlossen
- * und jeder Versuch protokolliert, zusaetzlich wird Monacos Fallback-Warnung
- * abgefangen. Bestanden gilt nur, wenn Worker tatsaechlich erzeugt wurden UND
- * kein Fallback gemeldet wurde.
+ * Instruments worker construction instead of checking editor output — Monaco
+ * falls back to the main thread silently. See docs/milestone-1-spike.md.
  */
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
@@ -30,32 +19,30 @@ const attempts: WorkerAttempt[] = []
 const cspViolations: string[] = []
 const fallbackWarnings: string[] = []
 
-// --- Messung 1: jeden Worker-Konstruktoraufruf protokollieren ----------------
 const NativeWorker = window.Worker
 class InstrumentedWorker extends NativeWorker {
 	constructor(scriptUrl: string | URL, options?: WorkerOptions) {
-		const record: WorkerAttempt = {
+		const attempt: WorkerAttempt = {
 			url: String(scriptUrl).replace(location.origin, ''),
 			type: options?.type ?? 'classic',
 			created: false,
 		}
-		attempts.push(record)
+		attempts.push(attempt)
 		try {
 			super(scriptUrl, options)
-			record.created = true
+			attempt.created = true
 			this.addEventListener('error', (event) => {
-				record.created = false
-				record.failed = (event as ErrorEvent).message || 'error-Event ohne Meldung'
+				attempt.created = false
+				attempt.failed = (event as ErrorEvent).message || 'error event without message'
 			})
 		} catch (error) {
-			record.failed = String(error)
+			attempt.failed = String(error)
 			throw error
 		}
 	}
 }
 window.Worker = InstrumentedWorker as unknown as typeof Worker
 
-// --- Messung 2: Monacos Fallback-Warnung abfangen ----------------------------
 const nativeWarn = console.warn.bind(console)
 console.warn = (...args: unknown[]) => {
 	const text = args.map(String).join(' ')
@@ -65,62 +52,55 @@ console.warn = (...args: unknown[]) => {
 	nativeWarn(...args)
 }
 
-// --- Messung 3: CSP-Verstoesse ----------------------------------------------
 document.addEventListener('securitypolicyviolation', (event) => {
-	cspViolations.push(`${event.violatedDirective} blockierte ${event.blockedURI || '(inline)'}`)
+	cspViolations.push(`${event.violatedDirective} blocked ${event.blockedURI || '(inline)'}`)
 })
 
-// --- Worker fuer die Sprachdienste ------------------------------------------
-// Echte Dateien, gleich-origin, aus dem App-Verzeichnis. Kein blob:.
+// Real files served from the app directory, same-origin. No blob: involved.
 ;(self as unknown as { MonacoEnvironment: unknown }).MonacoEnvironment = {
 	getWorker(_workerId: string, label: string): Worker {
 		return label === 'json' ? new JsonWorker() : new EditorWorker()
 	},
 }
 
-const statusEl = document.getElementById('source-status') as HTMLElement
-const editorEl = document.getElementById('source-editor') as HTMLElement
+const statusElement = document.getElementById('source-status') as HTMLElement
+const editorElement = document.getElementById('source-editor') as HTMLElement
 
 function renderVerdict(): void {
 	const created = attempts.filter((a) => a.created)
 	const failed = attempts.filter((a) => !a.created)
+	const passed =
+		created.length > 0 &&
+		failed.length === 0 &&
+		fallbackWarnings.length === 0 &&
+		cspViolations.length === 0
 
-	const pass =
-		created.length > 0 && failed.length === 0 && fallbackWarnings.length === 0 && cspViolations.length === 0
+	const lines = [
+		`${attempts.length} worker attempts, ${created.length} created, ${failed.length} failed`,
+		...attempts.map(
+			(a) => `${a.created ? 'OK  ' : 'FAIL'} ${a.url} (type=${a.type})${a.failed ? ' — ' + a.failed : ''}`,
+		),
+		...fallbackWarnings.map((w) => `MAIN-THREAD FALLBACK: ${w}`),
+		...(cspViolations.length ? cspViolations.map((v) => `CSP: ${v}`) : ['CSP: no violations']),
+	]
 
-	const lines: string[] = []
-	lines.push(`${attempts.length} Worker-Versuche, ${created.length} erfolgreich, ${failed.length} gescheitert`)
-	for (const a of attempts) {
-		lines.push(`${a.created ? 'OK  ' : 'FEHL'} ${a.url} (type=${a.type})${a.failed ? ' — ' + a.failed : ''}`)
-	}
-	for (const w of fallbackWarnings) {
-		lines.push(`FALLBACK auf Hauptthread: ${w}`)
-	}
-	for (const v of cspViolations) {
-		lines.push(`CSP: ${v}`)
-	}
-	if (!cspViolations.length) {
-		lines.push('CSP: keine Verstoesse')
-	}
+	statusElement.className = passed ? 'pass' : 'fail'
+	statusElement.innerHTML =
+		`<span class="verdict">${passed ? 'PASS' : 'FAIL'}</span> — ` +
+		(passed
+			? "all workers run as real threads; worker-src 'self' suffices, blob: not needed"
+			: 'at least one worker is not running') +
+		`<ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul>`
 
-	statusEl.className = pass ? 'pass' : 'fail'
-	statusEl.innerHTML =
-		`<span class="verdict">${pass ? 'BESTANDEN' : 'FEHLGESCHLAGEN'}</span> — ` +
-		(pass
-			? "Alle Worker laufen als echte Threads. worker-src 'self' genuegt, blob: wird nicht gebraucht."
-			: 'Mindestens ein Worker laeuft nicht. Details:') +
-		`<ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`
-
-	console.log('[source-spike]', pass ? 'BESTANDEN' : 'FEHLGESCHLAGEN', { attempts, fallbackWarnings, cspViolations })
+	console.log('[source-spike]', passed ? 'PASS' : 'FAIL', { attempts, fallbackWarnings, cspViolations })
 }
 
 const INVALID_JSON = `{
-  "spike": "Milestone 1 — starten die Worker unter der Nextcloud-CSP?",
-  "hinweis": "Marker allein beweisen nichts, siehe Kommentar in main.ts",
-  "absichtlich_kaputt":
+  "spike": "Milestone 1 — do the workers start under Nextcloud's CSP?",
+  "deliberately_broken":
 }`
 
-const editor = monaco.editor.create(editorEl, {
+const editor = monaco.editor.create(editorElement, {
 	value: INVALID_JSON,
 	language: 'json',
 	theme: 'vs-dark',
@@ -129,10 +109,10 @@ const editor = monaco.editor.create(editorEl, {
 	fontSize: 13,
 })
 
-// Den Sprachdienst aktiv anstossen, damit der JSON-Worker wirklich gebraucht wird.
+// Force the language service so the JSON worker is actually needed.
 void monaco.languages.json?.getWorker?.()?.catch?.(() => undefined)
 
-statusEl.textContent = 'Worker werden erzeugt, Messung laeuft (5 s) …'
+statusElement.textContent = 'Measuring worker creation (5s)…'
 window.setTimeout(renderVerdict, 5000)
 
 ;(window as unknown as { sourceSpike: unknown }).sourceSpike = {

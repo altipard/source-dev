@@ -24,23 +24,13 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		// Bewusst kein Util::addScript: das erzeugt ein klassisches Script-Tag.
-		// Monaco 0.56 braucht ein ES-Modul, siehe Begruendung im Template.
 		$response = new TemplateResponse(Application::APP_ID, 'index', [
 			'mainScript' => $this->urlGenerator->linkTo(Application::APP_ID, 'js/main.js'),
 		]);
 
-		// Der Kern des Spikes.
-		//
-		// Nextcloud sendet standardmaessig kein worker-src. Nach CSP-3 faellt
-		// die Direktive dann auf child-src und weiter auf script-src zurueck —
-		// und script-src enthaelt hier nur einen Nonce. Ein Nonce laesst sich
-		// aber nicht auf new Worker(url) anwenden, Nonces gelten nur fuer
-		// Script-Elemente. Ohne die folgende Zeile waere jeder Worker
-		// blockiert, auch ein gleich-origin geladener.
-		//
-		// 'self' genuegt: die Worker liegen als echte Dateien im
-		// App-Verzeichnis. blob: wird bewusst NICHT angefordert.
+		// Without this, worker-src falls back to script-src, which carries only a
+		// nonce — blocking every worker, same-origin ones included.
+		// See docs/milestone-1-spike.md.
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedWorkerSrcDomain("'self'");
 		$response->setContentSecurityPolicy($csp);
