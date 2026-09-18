@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Build the installable app package for a given version. See docs/release.md.
+set -euo pipefail
+
+SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+
+die() {
+	echo "package.sh: $*" >&2
+	exit 1
+}
+
+version=${1:-}
+[ -n "$version" ] || die 'usage: ci/package.sh <version>'
+[[ $version =~ $SEMVER ]] || die "'$version' is not semver"
+[ -f appinfo/info.xml ] || die 'run me from the repository root'
+
+out=build
+app=$out/source
+rm -rf "$out"
+mkdir -p "$app"
+
+npm run build
+
+for path in appinfo lib templates js css; do
+	[ -e "$path" ] || die "missing $path — did the build run?"
+	cp -R "$path" "$app/"
+done
+
+# Only present once the app ships publicly; the package must not wait for them.
+for extra in COPYING README.md CHANGELOG.md; do
+	if [ -f "$extra" ]; then
+		cp "$extra" "$app/"
+	fi
+done
+
+info=$app/appinfo/info.xml
+[ "$(grep -c '<version>' "$info")" -eq 1 ] || die 'expected exactly one <version> in info.xml'
+sed -i.bak "s:<version>[^<]*</version>:<version>$version</version>:" "$info"
+rm -f "$info.bak"
+grep -q "<version>$version</version>" "$info" || die 'version was not written to info.xml'
+
+tarball=source-$version.tar.gz
+tar -czf "$out/$tarball" -C "$out" source
+
+# The package is what users install: a missing bundle or a stray source tree
+# would only surface on their instance.
+contents=$(tar -tzf "$out/$tarball")
+for required in source/appinfo/info.xml source/js/main.mjs source/js/files.mjs source/templates/index.php; do
+	printf '%s\n' "$contents" | grep -qx "$required" || die "package is missing $required"
+done
+printf '%s\n' "$contents" | grep -qE '^source/css/.+\.css$' || die 'package has no stylesheet'
+if printf '%s\n' "$contents" | grep -qE '^source/(src|node_modules|\.git)/'; then
+	die 'package contains development files'
+fi
+
+(
+	cd "$out"
+	if command -v sha256sum >/dev/null 2>&1; then
+		sha256sum "$tarball" >"$tarball.sha256"
+	else
+		shasum -a 256 "$tarball" >"$tarball.sha256"
+	fi
+)
+
+echo "package.sh: $out/$tarball ($(du -h "$out/$tarball" | cut -f1))"
