@@ -9,7 +9,7 @@ stages:
   - release
 
 default:
-  image: node:25@sha256:78839ac448c23517f8eab2e8f7943d9b4f73979eb7f8bed2c73dbf72ff869e7b
+  image: node:25
   interruptible: true
   cache:
     key:
@@ -23,7 +23,7 @@ variables:
   # is moved to develop.
   RELEASE_BRANCH: main
   # occ signs the package, so signing needs a Nextcloud, not just openssl.
-  SIGNING_IMAGE: nextcloud:35-apache@sha256:a588aa5353703b44106a6129adaaf7bf22521b7a4754f9f529b3228d6aa390c5
+  SIGNING_IMAGE: nextcloud:35-apache
   # The next version is read from tags and the commits since them; a shallow
   # clone without tags would silently release the wrong number.
   GIT_DEPTH: "0"
@@ -152,7 +152,7 @@ sign:
 
 upload:
   stage: release
-  image: curlimages/curl:8.23.0@sha256:a134550be58ab783810e613ae96fd253c38f7bdd16d9bf9be350700c7a29ac06
+  image: curlimages/curl:8.23.0
   needs:
     - package
     - job: sign
@@ -193,7 +193,7 @@ upload:
 
 release:
   stage: release
-  image: registry.gitlab.com/gitlab-org/release-cli:v0.24.0@sha256:3f52d526f48e8d10625c722fa6d6423ee82aadeae1b1aa91f07b62551d96dacf
+  image: registry.gitlab.com/gitlab-org/release-cli:v0.24.0
   needs:
     - package
     - upload

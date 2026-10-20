@@ -11,7 +11,7 @@
       customType: 'regex',
       managerFilePatterns: ['/^\\.gitlab-ci\\.yml$/'],
       matchStrings: [
-        'SIGNING_IMAGE: (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)',
+        'SIGNING_IMAGE: (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?',
       ],
       datasourceTemplate: 'docker',
     },
