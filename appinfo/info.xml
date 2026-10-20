@@ -19,8 +19,8 @@ silently: both versions are shown side by side.
 	<namespace>Source</namespace>
 	<category>files</category>
 	<category>tools</category>
-	<bugs>https://gitlab.com/zilicon-it-services/source-dev/-/issues</bugs>
-	<repository type="git">https://gitlab.com/zilicon-it-services/source-dev</repository>
+	<bugs>https://gitlab.com/source-editor/source-dev/-/issues</bugs>
+	<repository type="git">https://gitlab.com/source-editor/source-dev</repository>
 	<dependencies>
 		<nextcloud min-version="30" max-version="35"/>
 	</dependencies>
