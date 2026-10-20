@@ -1,0 +1,41 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', ':semanticCommits', 'docker:pinDigests'],
+  baseBranchPatterns: ['develop'],
+  timezone: 'Europe/Berlin',
+  schedule: ['before 6am on monday'],
+  labels: ['dependencies'],
+  customManagers: [
+    {
+      // Used through a variable, which the gitlab-ci manager does not follow.
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.gitlab-ci\\.yml$/'],
+      matchStrings: [
+        'SIGNING_IMAGE: (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)',
+      ],
+      datasourceTemplate: 'docker',
+    },
+  ],
+  packageRules: [
+    {
+      // Bundled into the package; only fix releases, chore never ships.
+      matchDepTypes: ['dependencies'],
+      semanticCommitType: 'fix',
+    },
+    {
+      matchDepTypes: ['devDependencies'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
+      automerge: true,
+    },
+    {
+      matchManagers: ['gitlab-ci', 'custom.regex'],
+      semanticCommitType: 'ci',
+    },
+    {
+      // Can move the bundle size and the worker CSP findings, see docs/bundle.md.
+      matchPackageNames: ['monaco-editor'],
+      automerge: false,
+      prBodyNotes: ['Check bundle size and that the editor workers start on the reference instance before merging.'],
+    },
+  ],
+}
