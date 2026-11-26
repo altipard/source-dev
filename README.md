@@ -48,7 +48,9 @@ Markdown, plain text, CSV, HTML and SVG keep opening in the app that handled
 them before. For those, and for any other text file, choose **Edit in Source**
 from the file's *Actions* menu.
 
-The editor follows the light or dark theme of your Nextcloud.
+The editor follows the light or dark theme of your Nextcloud. The bar at the
+bottom shows, as in VS Code, where the cursor is and how much is selected, the
+indentation, the line endings and the language.
 
 ### Saving
 

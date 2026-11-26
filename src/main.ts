@@ -12,6 +12,7 @@ import { createLeavePrompt } from './editor/leave-prompt'
 import { FONT_SIZE, saveShortcutLabel, tabFocusHint } from './editor/options'
 import { registerWorkers } from './editor/workers'
 import { type Status, statusLabel, statusTone } from './editor/status'
+import { mountStatusBar } from './editor/status-bar'
 import { applyTheme } from './editor/theme'
 import './editor/editor.css'
 
@@ -105,6 +106,8 @@ async function start(): Promise<void> {
 		readOnly: size === 'read-only',
 		minimap: { enabled: size === 'ok' },
 	})
+	const statusBarElement = requireElement('source-statusbar')
+	mountStatusBar(statusBarElement, editor, monaco.languages.getLanguages())
 
 	// addAction rather than addCommand: only an action carries a label, and only
 	// a label appears in the command palette and the context menu, with its key
@@ -140,6 +143,7 @@ async function start(): Promise<void> {
 		openConflict = null
 		panel.hide()
 		editorElement.hidden = false
+		statusBarElement.hidden = false
 		saveButton.hidden = false
 		editor.setValue(doc.content)
 		show({ kind: doc.isDirty ? 'dirty' : 'clean' })
@@ -185,6 +189,7 @@ async function start(): Promise<void> {
 		requireElement('source-take-theirs').textContent = 'Discard mine'
 		requireElement('source-keep-mine').textContent = 'Save my version'
 		editorElement.hidden = true
+		statusBarElement.hidden = true
 		// One primary button on screen at a time, per the design guidelines.
 		saveButton.hidden = true
 		panel.show(openConflict, languageId)
