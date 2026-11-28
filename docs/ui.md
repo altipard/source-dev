@@ -199,6 +199,45 @@ Störung. Über die Palette und das Kontextmenü ist sie auffindbar.
 
 - Nichts aus dem Barrierefreiheits-Durchgang.
 
+## Die Statusleiste
+
+Unter dem Editor, wie in VS Code: Position und Auswahl, Einrückung, Kodierung,
+Zeilenende, Sprache. Die Formulierungen sind die von VS Code (`Ln 12, Col 5`,
+`Spaces: 2`, `3 selections (10 characters selected)`), damit die Leiste sich
+liest, wie man sie kennt.
+
+**Warum selbst gebaut.** Monaco hat keine Statusleiste; in VS Code gehört sie
+zur Workbench, nicht zum Editor. Ein Paket für den eigenständigen Monaco gibt
+es nicht. Die echte Leiste brächte `@codingame/monaco-vscode-api` mit — und
+damit VS Codes Unterbau. Das ist eine Frage für Stufe 2 (siehe `vision.md`,
+offene Fragen), nicht für eine Zeile Text. Die Daten liefert Monaco; die Leiste
+zeigt sie nur.
+
+**Keine Live-Region.** Die Leiste ist ein `<footer>` mit `aria-label`, aber
+weder `role="status"` noch `aria-live`. Der Cursor bewegt sich bei jedem
+Tastendruck; jede Position anzusagen hieße, den Screenreader zu ertränken.
+Abfragen lässt sich die Position damit derzeit nicht: Monacos „Gehe zu Zeile"
+(Strg+G) nennt in 0.56 nur den Bereich („from 1 to 30"), nicht die aktuelle
+Zeile — gemessen an der Referenz-Instanz.
+
+**Im Konfliktfall verschwindet sie** mit dem Editor. Sie beschreibt den Editor,
+und der ist dann verdeckt.
+
+**Unter 600 px** fallen Kodierung und Zeilenende weg. Gemessen bei 420 px
+Breite: Position, Einrückung und Sprache passen in eine Zeile, alle fünf nicht.
+
+`UTF-8` steht fest im Template. Das ist keine Behauptung über die Datei,
+sondern über das Lesen: `webdav-file-store.ts` dekodiert mit
+`response.text()`, also immer als UTF-8.
+
+### Offen
+
+- Klickbare Einträge: Sprache wählen, Einrückung umstellen, Zeilenende
+  umwandeln.
+- Ein Platz links für den Vim-Modus, falls er kommt.
+- Eine Aktion „Position ansagen" in der Palette, die den Inhalt der Leiste
+  einmalig über `#source-announce` vorliest.
+
 ## Das App-Icon
 
 Nextcloud bettet `img/app.svg` **wörtlich in die Seite ein** und färbt es nicht

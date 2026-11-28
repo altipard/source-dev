@@ -20,6 +20,13 @@ declare(strict_types=1);
 
 		<p id="source-tab-hint" class="source-visually-hidden"></p>
 		<div id="source-editor"></div>
+		<footer id="source-statusbar" aria-label="Editor status" hidden>
+			<span data-item="cursor" title="Line and column"></span>
+			<span data-item="indentation" title="Indentation"></span>
+			<span data-item="encoding" title="Encoding">UTF-8</span>
+			<span data-item="eol" title="Line endings"></span>
+			<span data-item="language" title="Language"></span>
+		</footer>
 
 		<section id="source-conflict" hidden tabindex="-1" aria-labelledby="source-conflict-text">
 			<div id="source-conflict-bar">

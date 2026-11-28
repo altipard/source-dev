@@ -9,15 +9,15 @@
 | `main` | Der Releasestand. Jeder Merge hierher kann ein Release auslösen |
 
 Auf `main` wird nicht entwickelt. Die Pipeline hängt den Release nicht an
-GitLabs Default-Branch, sondern an die Variable `RELEASE_BRANCH` in
-`.gitlab-ci.yml` — der Default darf also auf `develop` stehen.
+GitHubs Default-Branch, sondern an die Variable `RELEASE_BRANCH` in
+`.github/workflows/ci.yml` — der Default darf also auf `develop` stehen.
 
 ## Was die Pipeline tut
 
 | Anlass | Ergebnis |
 |---|---|
-| Push auf irgendeinen Zweig außer `main` | Tests, Typprüfung, installierbares Paket und Quelltext-Archiv als Job-Artefakt (4 Wochen) |
-| Merge auf `main`, wenn seit dem letzten Tag ein `feat:` oder `fix:` dazukam | zusätzlich Tag `vX.Y.Z`, Paket in der Package Registry, GitLab-Release mit Changelog |
+| Push auf irgendeinen Zweig außer `main` | Tests, Typprüfung, installierbares Paket und Quelltext-Archiv als Workflow-Artefakt (4 Wochen) |
+| Merge auf `main`, wenn seit dem letzten Tag ein `feat:` oder `fix:` dazukam | zusätzlich Tag `vX.Y.Z` und GitHub-Release mit Changelog, Paket und Quelltext-Archiv als Assets |
 | Merge auf `main` ohne solche Commits | kein Release, Pipeline bleibt grün |
 
 ## Wie die Versionsnummer entsteht
@@ -82,40 +82,84 @@ Release-Commits — kein `js/`, kein `node_modules/`, keine Historie.
 
 Der Grund ist die AGPL: Wer das Paket bekommt, hat Anspruch auf den Quelltext
 dazu, und zwar „an derselben Stelle". Das Archiv daneben erfüllt das. Ein
-öffentliches Repository verlangt die Lizenz **nicht** — Historie, Issues und
-CI-Protokolle bleiben privat.
+öffentliches Repository verlangt die Lizenz **nicht**; dass `source-dev`
+öffentlich ist, hat einen anderen Grund — der App Store holt Paket und
+Screenshot ohne Anmeldung ab.
 
 Sollen die Notizen in `docs/` nicht mitreisen, hält eine Zeile
 `docs/ export-ignore` in `.gitattributes` sie zurück. Derzeit sind sie dabei,
 damit die Verweise im README nicht ins Leere zeigen.
 
-## Was für den App Store noch fehlt
+## App Store
 
-Ein GitLab-Release ist damit möglich, und das Paket lässt sich auf einer
-Instanz installieren. Für apps.nextcloud.com fehlen noch:
+Source steht seit 0.6.2 (2026-11-26) unter
+<https://apps.nextcloud.com/apps/source>. Der Store kam bewusst vor 1.0: Das
+Go/No-Go zu Stufe 2 lebt von echter Resonanz, und die gibt es ohne
+Store-Eintrag nicht. 1.0 bleibt der Meilenstein für vollständige Doku und den
+Migrationshinweis.
 
-- **Die Signatur.** Der Store nimmt nur signierte Pakete. Dafür braucht es ein
-  Zertifikat von Nextcloud (Antrag gegen `nextcloud/app-certificate-requests`),
-  danach `occ integrity:sign-app` als Schritt im `package`-Job und
-  `appinfo/signature.json` im Paket.
-- **Eine öffentliche Download-URL.** Der Store holt das Tarball selbst ab; die
-  Package Registry eines privaten Projekts ist für ihn nicht erreichbar. Weil
-  `source-dev` privat bleibt, braucht es dafür einen anderen Ort — und dort
-  muss das Quelltext-Archiv danebenliegen.
-- **Einen Screenshot** samt `<screenshot>`-Eintrag. Das Element verlangt eine
-  absolute HTTPS-URL, hängt also am selben Punkt wie die Download-URL.
-- die Entscheidung aus `vision.md`, dass der Store zu 1.0 kommt
+Alles, was die Store-Seite zeigt — Beschreibung, Kategorien, Screenshot, Link
+zur Nutzer-Doku —, liest der Store aus der `info.xml` des **hochgeladenen
+Pakets**. Eine Änderung daran erscheint erst mit dem nächsten Release.
 
-Erledigt sind `<bugs>` und `<repository>` in der `info.xml` (ohne `<bugs>`
-validiert sie nicht gegen `info.xsd`), der AGPL-Text in `COPYING`, das
-`README.md` und das App-Icon in `img/app.svg`.
+### Ein Release hochladen
+
+Noch von Hand, nach jedem Release der Pipeline:
+
+```bash
+v=0.7.0
+curl -fLO "https://github.com/altipard/source-dev/releases/download/v$v/source-$v.tar.gz"
+openssl dgst -sha512 -sign ~/.nextcloud/certificates/source.key "source-$v.tar.gz" | openssl base64
+```
+
+Dann unter <https://apps.nextcloud.com/developer/apps/releases/new> die
+Download-URL von oben und die Signatur eintragen (der Workflow schreibt die
+URL auch ins Protokoll des `release`-Jobs), *Nightly* nicht anhaken.
+
+Diese Signatur ist nicht `appinfo/signature.json`. Sie gilt dem Tarball als
+Ganzem und belegt dem Store, dass der Upload vom Inhaber des Zertifikats kommt.
+`signature.json` gilt den einzelnen Dateien und wird von jeder Instanz geprüft.
+
+Einmalig vorher, beim ersten Release: die App-ID registrieren unter
+<https://apps.nextcloud.com/developer/apps/new>, mit `source.crt` und der
+signierten App-ID
+(`echo -n source | openssl dgst -sha512 -sign source.key | openssl base64`).
+
+### Was danach passiert
+
+Beobachtet beim Upload von 0.6.2 und 0.7.0:
+
+| Wo | Wann sichtbar |
+|---|---|
+| Store-Seite | sofort |
+| `api/v1/apps.json` | nach Minuten — die Liste liegt hinter einem CDN (`max-age=14400`), und dessen Knoten antworten eine Weile unterschiedlich |
+| Instanzen | erst wenn ihr Cache `appdata_<instanceid>/appstore/apps.json` erneuert ist; bis dahin meldet `occ app:install` „not found on the appstore" |
+| Screenshot | nach rund fünf Minuten. Der Store liefert Bilder über seinen Proxy `usercontent.apps.nextcloud.com` aus; vorher antwortet der mit „File not found" |
+
+Wer eine Instanz nicht warten lassen will: die Cache-Datei löschen und
+`occ app:install source` wiederholen, bis das CDN mitspielt.
+
+### Der Screenshot
+
+`screenshots/editor.jpg`, bewusst nicht unter `img/`: `ci/package.sh` packt
+`img/` vollständig ins Paket, und das Bild hat in einer Installation nichts zu
+suchen. Die URL in der `info.xml` zeigt auf `main`. Aufgenommen mit englischer
+Oberfläche, weil der Store international gelesen wird.
+
+### Offen
+
+- **Upload automatisieren.** Der Store bietet laut seiner Doku eine REST-API
+  für Releases mit Token aus dem Store-Konto; ein Job nach `release` könnte den
+  Handgriff oben übernehmen. Nicht ausprobiert.
 
 ## Signatur
 
-Die Stufe `sign` liegt zwischen `package` und `release` und **existiert nur,
-wenn zwei CI-Variablen gesetzt sind**. Fehlen sie, überspringt GitLab den Job,
-und `upload` schreibt in sein Protokoll, dass ein unsigniertes Paket hochgeht.
-Nichts bricht, es fehlt nur die Signatur.
+Die Stufe `sign` liegt zwischen `package` und `release` und **signiert nur, wenn
+zwei Repository-Secrets gesetzt sind**. Fehlen sie, endet der Job ohne
+Signatur, und `release` schreibt in sein Protokoll, dass ein unsigniertes Paket
+hochgeht. Nichts bricht, es fehlt nur die Signatur. Bis 0.7.0 lief das in
+GitLab (`source-editor/source-dev`), seit dem Umzug nach
+`altipard/source-dev` in GitHub Actions.
 
 ### Das Zertifikat besorgen
 
@@ -130,18 +174,21 @@ Die `source.csr` kommt als Pull Request nach
 `nextcloud/app-certificate-requests`; zurück kommt `source.crt`. Der private
 Schlüssel verlässt dabei nie den eigenen Rechner.
 
-### In GitLab hinterlegen
+### In GitHub hinterlegen
 
-Beide Dateien werden base64-kodiert als **maskierte, geschützte** CI-Variablen
-eingetragen (Settings → CI/CD → Variables):
+Beide Dateien werden base64-kodiert als Repository-Secrets eingetragen
+(Settings → Secrets and variables → Actions):
 
 | Variable | Inhalt |
 |---|---|
 | `APP_CERTIFICATE_B64` | `base64 -i source.crt` |
 | `APP_PRIVATE_KEY_B64` | `base64 -i source.key` |
 
-Base64 in einer Zeile, weil GitLab nur einzeilige Werte maskieren kann. Der
-Job dekodiert sie unter `umask 077` nach `/tmp` und lässt sie dort.
+Base64 in einer Zeile, damit kein Zeilenumbruch beim Kopieren verloren geht.
+Oder direkt: `base64 -i source.key | gh secret set APP_PRIVATE_KEY_B64`. Der
+Job dekodiert sie nach `/tmp`, setzt `chmod 600` und übergibt sie an
+`www-data`, unter dem `occ` läuft. Ein pauschales `umask 077` ginge nicht: Es
+sperrte `www-data` auch aus der Nextcloud aus, die der Job dafür installiert.
 
 ### Was der Job tut
 
@@ -168,7 +215,7 @@ Der Job scheitert deshalb bei Exit ungleich 0 **und** bei jeder Ausgabe, die
 nach übersprungener Prüfung klingt. Ein stiller Erfolg ist die einzige Lage,
 die durchgeht.
 
-Das signierte Tarball landet in `signed/`, `upload` bevorzugt es gegenüber dem
+Das signierte Tarball landet in `signed/`, `release` bevorzugt es gegenüber dem
 unsignierten aus `build/`, und das Release trägt den Vermerk, dass es signiert
 ist.
 
