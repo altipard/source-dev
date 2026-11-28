@@ -68,3 +68,15 @@ export function normalizeColor(value: string): string | null {
 	const color = parseColor(value)
 	return color === null ? null : toHex(color)
 }
+
+/** WCAG's contrast ratio; an unreadable colour counts as no contrast. */
+export function contrastRatio(first: string, second: string): number {
+	const a = parseColor(first)
+	const b = parseColor(second)
+	if (a === null || b === null) {
+		return 1
+	}
+
+	const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
+	return (light + 0.05) / (dark + 0.05)
+}

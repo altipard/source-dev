@@ -39,6 +39,21 @@
 	font-size: var(--default-font-size);
 }
 
+#source-bar #source-settings {
+	width: var(--default-clickable-area);
+	padding: 0;
+}
+
+/* Nextcloud's own icon. On the pseudo element, because the inversion its dark
+   theme asks for would otherwise flip the button's background too. */
+#source-settings::before {
+	content: '';
+	display: block;
+	height: var(--default-clickable-area);
+	background: var(--icon-settings-dark) center no-repeat;
+	filter: var(--background-invert-if-dark);
+}
+
 #source-status[data-tone='pending'] {
 	color: var(--color-text-maxcontrast);
 }
@@ -137,11 +152,15 @@
 /* Nextcloud ships an old HTML5 reset with `dialog { display: block }`. Author
    CSS beats the browser's `dialog:not([open]) { display: none }`, so without
    this the closed dialog sits in the page. See docs/ui.md. */
-#source-ask:not([open]) {
+#source-ask:not([open]),
+#source-settings-dialog:not([open]) {
 	display: none;
 }
 
-#source-ask {
+#source-ask,
+#source-settings-dialog {
+	/* The same reset sets margin to 0, which pins a modal to the top left. */
+	margin: auto;
 	max-width: 480px;
 	padding: calc(var(--default-grid-baseline) * 5) calc(var(--default-grid-baseline) * 6);
 	border: none;
@@ -150,7 +169,8 @@
 	color: var(--color-main-text);
 }
 
-#source-ask::backdrop {
+#source-ask::backdrop,
+#source-settings-dialog::backdrop {
 	background: rgba(0, 0, 0, 0.4);
 }
 
@@ -159,13 +179,38 @@
 	font-size: var(--default-font-size);
 }
 
-#source-ask-actions {
+#source-ask-actions,
+#source-settings-dialog .source-dialog-actions {
 	display: flex;
 	justify-content: flex-end;
 	gap: calc(var(--default-grid-baseline) * 2);
 }
 
-#source-ask button {
+#source-settings-title {
+	margin: 0 0 calc(var(--default-grid-baseline) * 4);
+	font-size: var(--default-font-size);
+	font-weight: 600;
+}
+
+#source-theme-label {
+	display: block;
+	margin-bottom: var(--default-grid-baseline);
+}
+
+#source-theme {
+	min-width: calc(var(--default-grid-baseline) * 60);
+	margin: 0;
+}
+
+#source-settings-status {
+	min-height: 1.4em;
+	margin: calc(var(--default-grid-baseline) * 2) 0;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
+}
+
+#source-ask button,
+#source-settings-dialog button {
 	margin: 0;
 	min-height: var(--default-clickable-area);
 	padding: 0 calc(var(--default-grid-baseline) * 3);
