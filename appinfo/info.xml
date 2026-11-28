@@ -18,13 +18,13 @@ silently: both versions are shown side by side.
 	<author>Daniel Altiparmak</author>
 	<namespace>Source</namespace>
 	<documentation>
-		<user>https://gitlab.com/source-editor/source-dev#use</user>
+		<user>https://github.com/altipard/source-dev#use</user>
 	</documentation>
 	<category>files</category>
 	<category>tools</category>
-	<bugs>https://gitlab.com/source-editor/source-dev/-/issues</bugs>
-	<repository type="git">https://gitlab.com/source-editor/source-dev</repository>
-	<screenshot>https://gitlab.com/source-editor/source-dev/-/raw/main/screenshots/editor.jpg</screenshot>
+	<bugs>https://github.com/altipard/source-dev/issues</bugs>
+	<repository type="git">https://github.com/altipard/source-dev</repository>
+	<screenshot>https://raw.githubusercontent.com/altipard/source-dev/main/screenshots/editor.jpg</screenshot>
 	<dependencies>
 		<nextcloud min-version="30" max-version="35"/>
 	</dependencies>

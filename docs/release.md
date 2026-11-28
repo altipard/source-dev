@@ -9,15 +9,15 @@
 | `main` | Der Releasestand. Jeder Merge hierher kann ein Release auslösen |
 
 Auf `main` wird nicht entwickelt. Die Pipeline hängt den Release nicht an
-GitLabs Default-Branch, sondern an die Variable `RELEASE_BRANCH` in
-`.gitlab-ci.yml` — der Default darf also auf `develop` stehen.
+GitHubs Default-Branch, sondern an die Variable `RELEASE_BRANCH` in
+`.github/workflows/ci.yml` — der Default darf also auf `develop` stehen.
 
 ## Was die Pipeline tut
 
 | Anlass | Ergebnis |
 |---|---|
-| Push auf irgendeinen Zweig außer `main` | Tests, Typprüfung, installierbares Paket und Quelltext-Archiv als Job-Artefakt (4 Wochen) |
-| Merge auf `main`, wenn seit dem letzten Tag ein `feat:` oder `fix:` dazukam | zusätzlich Tag `vX.Y.Z`, Paket in der Package Registry, GitLab-Release mit Changelog |
+| Push auf irgendeinen Zweig außer `main` | Tests, Typprüfung, installierbares Paket und Quelltext-Archiv als Workflow-Artefakt (4 Wochen) |
+| Merge auf `main`, wenn seit dem letzten Tag ein `feat:` oder `fix:` dazukam | zusätzlich Tag `vX.Y.Z` und GitHub-Release mit Changelog, Paket und Quelltext-Archiv als Assets |
 | Merge auf `main` ohne solche Commits | kein Release, Pipeline bleibt grün |
 
 ## Wie die Versionsnummer entsteht
@@ -108,12 +108,13 @@ Noch von Hand, nach jedem Release der Pipeline:
 
 ```bash
 v=0.7.0
-curl -fLO "https://gitlab.com/api/v4/projects/86605421/packages/generic/source/$v/source-$v.tar.gz"
+curl -fLO "https://github.com/altipard/source-dev/releases/download/v$v/source-$v.tar.gz"
 openssl dgst -sha512 -sign ~/.nextcloud/certificates/source.key "source-$v.tar.gz" | openssl base64
 ```
 
 Dann unter <https://apps.nextcloud.com/developer/apps/releases/new> die
-Download-URL von oben und die Signatur eintragen, *Nightly* nicht anhaken.
+Download-URL von oben und die Signatur eintragen (der Workflow schreibt die
+URL auch ins Protokoll des `release`-Jobs), *Nightly* nicht anhaken.
 
 Diese Signatur ist nicht `appinfo/signature.json`. Sie gilt dem Tarball als
 Ganzem und belegt dem Store, dass der Upload vom Inhaber des Zertifikats kommt.
@@ -153,11 +154,12 @@ Oberfläche, weil der Store international gelesen wird.
 
 ## Signatur
 
-Die Stufe `sign` liegt zwischen `package` und `release` und **existiert nur,
-wenn zwei CI-Variablen gesetzt sind**. Fehlen sie, überspringt GitLab den Job,
-und `upload` schreibt in sein Protokoll, dass ein unsigniertes Paket hochgeht.
-Nichts bricht, es fehlt nur die Signatur. In `source-editor/source-dev` sind
-beide seit 0.6.2 gesetzt; jedes Release seitdem ist signiert.
+Die Stufe `sign` liegt zwischen `package` und `release` und **signiert nur, wenn
+zwei Repository-Secrets gesetzt sind**. Fehlen sie, endet der Job ohne
+Signatur, und `release` schreibt in sein Protokoll, dass ein unsigniertes Paket
+hochgeht. Nichts bricht, es fehlt nur die Signatur. Bis 0.7.0 lief das in
+GitLab (`source-editor/source-dev`), seit dem Umzug nach
+`altipard/source-dev` in GitHub Actions.
 
 ### Das Zertifikat besorgen
 
@@ -172,17 +174,18 @@ Die `source.csr` kommt als Pull Request nach
 `nextcloud/app-certificate-requests`; zurück kommt `source.crt`. Der private
 Schlüssel verlässt dabei nie den eigenen Rechner.
 
-### In GitLab hinterlegen
+### In GitHub hinterlegen
 
-Beide Dateien werden base64-kodiert als **maskierte, geschützte** CI-Variablen
-eingetragen (Settings → CI/CD → Variables):
+Beide Dateien werden base64-kodiert als Repository-Secrets eingetragen
+(Settings → Secrets and variables → Actions):
 
 | Variable | Inhalt |
 |---|---|
 | `APP_CERTIFICATE_B64` | `base64 -i source.crt` |
 | `APP_PRIVATE_KEY_B64` | `base64 -i source.key` |
 
-Base64 in einer Zeile, weil GitLab nur einzeilige Werte maskieren kann. Der
+Base64 in einer Zeile, damit kein Zeilenumbruch beim Kopieren verloren geht.
+Oder direkt: `base64 -i source.key | gh secret set APP_PRIVATE_KEY_B64`. Der
 Job dekodiert sie nach `/tmp`, setzt `chmod 600` und übergibt sie an
 `www-data`, unter dem `occ` läuft. Ein pauschales `umask 077` ginge nicht: Es
 sperrte `www-data` auch aus der Nextcloud aus, die der Job dafür installiert.
@@ -212,7 +215,7 @@ Der Job scheitert deshalb bei Exit ungleich 0 **und** bei jeder Ausgabe, die
 nach übersprungener Prüfung klingt. Ein stiller Erfolg ist die einzige Lage,
 die durchgeht.
 
-Das signierte Tarball landet in `signed/`, `upload` bevorzugt es gegenüber dem
+Das signierte Tarball landet in `signed/`, `release` bevorzugt es gegenüber dem
 unsignierten aus `build/`, und das Release trägt den Vermerk, dass es signiert
 ist.
 

@@ -26,7 +26,7 @@ sudo -u www-data php occ app:install source
 Requires Nextcloud 30 to 35.
 
 Without App Store access, unpack a release from
-[GitLab](https://gitlab.com/source-editor/source-dev/-/releases) into the
+[GitHub](https://github.com/altipard/source-dev/releases) into the
 `apps` or `custom_apps` directory of your instance and enable it:
 
 ```bash
