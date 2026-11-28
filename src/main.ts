@@ -1,10 +1,12 @@
 import * as monaco from './editor/monaco'
 import { type Conflict, EditorDocument } from './core/editor-document'
+import { resolveThemeChoice } from './core/editor-themes'
 import { assessSize } from './core/file-size'
 import { isConflict, isLocked } from './core/file-store'
 import { resolveLanguage } from './core/language-registry'
 import { fileNameOf, parentDirectory } from './core/paths'
 import { pathFromLocation, readSession } from './host/nextcloud/session'
+import { createSettingsStore, readSettings } from './host/nextcloud/settings'
 import { createWebdavFileStore } from './host/nextcloud/webdav-file-store'
 import { readHostColors, onThemeChange } from './host/nextcloud/theme'
 import { createConflictPanel } from './editor/conflict-panel'
@@ -12,13 +14,18 @@ import { createLeavePrompt } from './editor/leave-prompt'
 import { FONT_SIZE, saveShortcutLabel, tabFocusHint } from './editor/options'
 import { registerWorkers } from './editor/workers'
 import { type Status, statusLabel, statusTone } from './editor/status'
+import { createSettingsPanel } from './editor/settings-panel'
 import { mountStatusBar } from './editor/status-bar'
 import { applyTheme } from './editor/theme'
 import './editor/editor.css'
 
 registerWorkers()
-applyTheme(readHostColors())
-onThemeChange(() => applyTheme(readHostColors()))
+
+// One path for both triggers: a host theme change must not undo a chosen theme.
+let themeChoice = resolveThemeChoice(readSettings().theme)
+const refreshTheme = (): void => applyTheme(themeChoice, readHostColors())
+refreshTheme()
+onThemeChange(refreshTheme)
 
 function requireElement<T extends HTMLElement = HTMLElement>(id: string): T {
 	const element = document.getElementById(id)
@@ -108,6 +115,27 @@ async function start(): Promise<void> {
 	})
 	const statusBarElement = requireElement('source-statusbar')
 	mountStatusBar(statusBarElement, editor, monaco.languages.getLanguages())
+
+	const settingsStore = createSettingsStore(readSession(), (url) => OC.generateUrl(url))
+	const settingsPanel = createSettingsPanel(requireElement<HTMLDialogElement>('source-settings-dialog'), {
+		theme: themeChoice,
+		chooseTheme(id: string): void {
+			themeChoice = id
+			refreshTheme()
+		},
+		saveTheme: (id: string) => settingsStore.saveSoon('theme', id),
+	})
+	const settingsButton = requireElement<HTMLButtonElement>('source-settings')
+	settingsButton.title = 'Settings'
+	settingsButton.setAttribute('aria-label', 'Settings')
+	settingsButton.hidden = false
+	settingsButton.addEventListener('click', () => settingsPanel.open())
+	// VS Code's name, but not its chord: browsers keep Ctrl+T for a new tab.
+	editor.addAction({
+		id: 'source.colorTheme',
+		label: 'Preferences: Color Theme',
+		run: () => settingsPanel.open(),
+	})
 
 	// addAction rather than addCommand: only an action carries a label, and only
 	// a label appears in the command palette and the context menu, with its key

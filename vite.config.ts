@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => ({
 				// The editor, and a small script the Files app loads on every list.
 				main: resolve(__dirname, 'src/main.ts'),
 				files: resolve(__dirname, 'src/files.ts'),
+				// Personal settings > Source. See docs/ui.md, Einstellungen.
+				settings: resolve(__dirname, 'src/settings.ts'),
 			},
 			output: {
 				// Required, not stylistic: Monaco's core worker resolves its URL via

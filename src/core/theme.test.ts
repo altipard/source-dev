@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeColor, parseColor, relativeLuminance, themeKindFor, toHex } from './theme'
+import { contrastRatio, normalizeColor, parseColor, relativeLuminance, themeKindFor, toHex } from './theme'
 
 describe('parseColor', () => {
 	it('reads the notations Nextcloud uses for its colour variables', () => {
@@ -80,5 +80,20 @@ describe('normalizeColor', () => {
 	it('reports an unreadable colour rather than passing it on', () => {
 		// Monaco throws on a malformed colour and takes the whole editor with it.
 		expect(normalizeColor('inherit')).toBeNull()
+	})
+})
+
+describe('contrastRatio', () => {
+	it('spans 1:1 to 21:1, as WCAG defines it', () => {
+		expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5)
+		expect(contrastRatio('#777777', '#777777')).toBeCloseTo(1, 5)
+	})
+
+	it('does not care which colour is the text', () => {
+		expect(contrastRatio('#ffffff', '#767676')).toBeCloseTo(contrastRatio('#767676', '#ffffff'), 10)
+	})
+
+	it('reports an unreadable colour as no contrast at all', () => {
+		expect(contrastRatio('inherit', '#ffffff')).toBe(1)
 	})
 })
