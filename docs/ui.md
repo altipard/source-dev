@@ -107,6 +107,13 @@ Auch die Fokus-Rückgabe ist ausgeschrieben statt dem Browser überlassen: er gi
 den Fokus an das zurück, was ihn vorher hatte, und das ist der Editor, wenn der
 Dialog per Klick geöffnet wurde.
 
+### Und er klebt oben links
+
+Derselbe Reset setzt `margin: 0`. Ein modaler Dialog wird aber über
+`margin: auto` zentriert; ohne das sitzt er an der linken oberen Ecke. Erst beim
+Einstellungsdialog aufgefallen, betraf aber den Dialog beim Verlassen genauso.
+Beide haben jetzt `margin: auto`.
+
 ## Tab im Editor (SC 2.1.2)
 
 Gemessen: Tab fügt im Editor Einrückung ein und bewegt den Fokus **nicht**.
@@ -237,6 +244,45 @@ sondern über das Lesen: `webdav-file-store.ts` dekodiert mit
 - Ein Platz links für den Vim-Modus, falls er kommt.
 - Eine Aktion „Position ansagen" in der Palette, die den Inhalt der Leiste
   einmalig über `#source-announce` vorliest.
+
+## Einstellungen
+
+Ein Zahnrad rechts in der Leiste öffnet einen Dialog mit einer einzigen
+Auswahl: dem Farbthema (siehe [theme.md](theme.md)). Er ist auch über die
+Befehlspalette erreichbar, als „Preferences: Color Theme“ — VS Codes Name, aber
+ohne sein Kürzel <kbd>Strg</kbd>+<kbd>K</kbd> <kbd>Strg</kbd>+<kbd>T</kbd>:
+Strg+T bzw. ⌘T behält der Browser für einen neuen Tab, die Seite bekommt die
+Taste nie.
+
+- **Natives `<dialog>` und natives `<select>`**, mit denselben beiden
+  Nextcloud-Fallen wie oben. Ein Select bringt Tastaturbedienung und Ansage
+  mit; die Rechnung gegen `@nextcloud/vue` ändert sich dadurch nicht.
+- **Kein Speichern-Knopf.** Die Wahl gilt sofort, denn ein Theme beurteilt man
+  durch Ansehen. Gespeichert wird 400 ms nach der letzten Änderung: mit den
+  Pfeiltasten durch die Liste zu gehen löst je Schritt eine Änderung aus, und
+  nur die letzte zählt. Ein Primärknopf weniger auf dem Schirm.
+- **Scheitert das Speichern**, bleibt das Theme für diese Sitzung und eine
+  Zeile im Dialog sagt es (`role="status"`). Sie bleibt stehen, bis die
+  nächste Wahl gelingt, denn gespeichert wird verzögert — der Dialog kann
+  schon zu sein, wenn die Antwort kommt. Nicht über `#source-announce`:
+  ein nicht gespeichertes Theme ist kein Grund, jemanden zu unterbrechen.
+- **Das Icon** ist Nextclouds eigenes (`--icon-settings-dark`). Nextcloud
+  liefert es dunkel und kehrt es im dunklen Theme mit
+  `filter: var(--background-invert-if-dark)` um. Der Filter sitzt auf einem
+  `::before`, weil er auf dem Knopf selbst auch dessen Hintergrund umkehren
+  würde.
+- **Fokus** geht beim Öffnen in die Auswahl und beim Schließen zurück zu dem,
+  was ihn vorher hatte: Zahnrad oder Editor.
+
+Im Browser geprüft: Wahl übersteht ein Neuladen, ein Wechsel des
+Nextcloud-Themes lässt ein gewähltes Theme stehen, Escape schließt, ungültige
+ID und unbekannter Schlüssel ergeben 400, ohne CSRF-Token 412.
+
+### Offen
+
+- Schrift, Schriftgröße, Zeilenhöhe, Ligaturen.
+- Vim-Modus.
+- Die Statusleiste behält Nextclouds Farben, auch unter einem gewählten Theme.
 
 ## Das App-Icon
 

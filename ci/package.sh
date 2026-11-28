@@ -26,8 +26,9 @@ for path in appinfo img lib templates js css; do
 	cp -R "$path" "$app/"
 done
 
-# The AGPL wants its text in the package, and the App Store wants the readme.
-for file in COPYING README.md; do
+# The AGPL wants its text in the package, the App Store wants the readme, and
+# the MIT licences of the editor themes want their notices.
+for file in COPYING README.md THIRD-PARTY-NOTICES.md; do
 	[ -f "$file" ] || die "missing $file"
 	cp "$file" "$app/"
 done
@@ -50,7 +51,7 @@ tar -czf "$out/$tarball" -C "$out" source
 # The package is what users install: a missing bundle or a stray source tree
 # would only surface on their instance.
 contents=$(tar -tzf "$out/$tarball")
-for required in source/appinfo/info.xml source/js/main.mjs source/js/files.mjs source/templates/index.php source/img/app.svg source/COPYING; do
+for required in source/appinfo/info.xml source/js/main.mjs source/js/files.mjs source/templates/index.php source/img/app.svg source/COPYING source/THIRD-PARTY-NOTICES.md; do
 	printf '%s\n' "$contents" | grep -qx "$required" || die "package is missing $required"
 done
 printf '%s\n' "$contents" | grep -qE '^source/css/.+\.css$' || die 'package has no stylesheet'

@@ -11,6 +11,7 @@ declare(strict_types=1);
 			</span>
 			<span id="source-right">
 				<span id="source-status" role="status"></span>
+				<button id="source-settings" type="button" aria-haspopup="dialog" hidden></button>
 				<button id="source-save" type="button" class="primary" hidden disabled></button>
 			</span>
 		</div>
@@ -42,6 +43,16 @@ declare(strict_types=1);
 			</p>
 			<div id="source-diff"></div>
 		</section>
+
+		<dialog id="source-settings-dialog" aria-labelledby="source-settings-title">
+			<h2 id="source-settings-title"></h2>
+			<label id="source-theme-label" for="source-theme"></label>
+			<select id="source-theme"></select>
+			<p id="source-settings-status" role="status"></p>
+			<div class="source-dialog-actions">
+				<button id="source-settings-close" type="button"></button>
+			</div>
+		</dialog>
 
 		<dialog id="source-ask" role="alertdialog" aria-labelledby="source-ask-text">
 			<p id="source-ask-text"></p>

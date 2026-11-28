@@ -10,12 +10,17 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Services\IInitialState;
+use OCP\IConfig;
 use OCP\IRequest;
 use OCP\Util;
 
 class PageController extends Controller {
 	public function __construct(
 		IRequest $request,
+		private IInitialState $initialState,
+		private IConfig $config,
+		private ?string $userId,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -27,6 +32,12 @@ class PageController extends Controller {
 		// See docs/milestone-1-spike.md, Nachtrag zu Befund 3.
 		Util::addScript(Application::APP_ID, 'main');
 		Util::addStyle(Application::APP_ID, 'main');
+
+		// With the page, not fetched afterwards: the editor would otherwise
+		// show the default theme first and then switch.
+		if ($this->userId !== null) {
+			$this->initialState->provideInitialState('settings', SettingsController::read($this->config, $this->userId));
+		}
 
 		$response = new TemplateResponse(Application::APP_ID, 'index');
 
