@@ -5,17 +5,6 @@
   timezone: 'Europe/Berlin',
   schedule: ['before 6am on monday'],
   labels: ['dependencies'],
-  customManagers: [
-    {
-      // Used through a variable, which the gitlab-ci manager does not follow.
-      customType: 'regex',
-      managerFilePatterns: ['/^\\.gitlab-ci\\.yml$/'],
-      matchStrings: [
-        'SIGNING_IMAGE: (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?',
-      ],
-      datasourceTemplate: 'docker',
-    },
-  ],
   packageRules: [
     {
       // Bundled into the package; only fix releases, chore never ships.
@@ -28,7 +17,7 @@
       automerge: true,
     },
     {
-      matchManagers: ['gitlab-ci', 'custom.regex'],
+      matchManagers: ['github-actions'],
       semanticCommitType: 'ci',
     },
     {

@@ -1,0 +1,225 @@
+# Work happens on develop and feature branches, where every push produces an
+# installable package. A merge to main that carries a feat or fix publishes
+# that package as a release. See docs/release.md.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+env:
+  # Pinned on purpose: releases come from main even if GitHub's default branch
+  # is moved to develop.
+  RELEASE_BRANCH: main
+  NODE_VERSION: "25"
+
+# Superseded branch builds may be cancelled; release runs on main never are,
+# and two of them never race for the same version.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'release' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+      release: ${{ steps.build.outputs.release }}
+      package: ${{ steps.build.outputs.package }}
+      sources: ${{ steps.build.outputs.sources }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The next version is read from tags and the commits since them; a
+          # shallow clone without tags would silently release the wrong number.
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - id: build
+        run: |
+          git fetch --tags --force --quiet
+          VERSION=$(ci/version.sh next)
+          if [ "$GITHUB_REF_NAME" = "$RELEASE_BRANCH" ] && [ "$GITHUB_EVENT_NAME" = push ] && [ "$VERSION" != none ]; then
+            RELEASE=yes
+          else
+            RELEASE=no
+            VERSION=$(SOURCE_PRERELEASE="dev.${GITHUB_RUN_NUMBER}.g${GITHUB_SHA::7}" ci/version.sh next)
+          fi
+          echo "Building version $VERSION (release: $RELEASE)"
+          ci/package.sh "$VERSION"
+          ci/version.sh notes > build/release-notes.md
+          {
+            echo "version=$VERSION"
+            echo "release=$RELEASE"
+            echo "package=source-$VERSION.tar.gz"
+            echo "sources=source-$VERSION-src.tar.gz"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: |
+            build/source-*.tar.gz
+            build/source-*.tar.gz.sha256
+            build/release-notes.md
+          retention-days: 28
+
+  # Signs only when APP_CERTIFICATE_B64 and APP_PRIVATE_KEY_B64 are set as
+  # repository secrets. Without them the release ships unsigned, which the App
+  # Store rejects but an instance accepts. See docs/release.md.
+  sign:
+    needs: package
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.package.outputs.release == 'yes'
+    runs-on: ubuntu-latest
+    # occ signs the package, so signing needs a Nextcloud, not just openssl.
+    container: nextcloud:35-apache
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+    env:
+      APP_CERTIFICATE_B64: ${{ secrets.APP_CERTIFICATE_B64 }}
+      APP_PRIVATE_KEY_B64: ${{ secrets.APP_PRIVATE_KEY_B64 }}
+      PACKAGE: ${{ needs.package.outputs.package }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+      - id: sign
+        run: |
+          set -eu
+          if [ -z "$APP_CERTIFICATE_B64" ] || [ -z "$APP_PRIVATE_KEY_B64" ]; then
+            echo "No signing secrets — the release ships unsigned."
+            echo "signed=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$APP_CERTIFICATE_B64" | base64 -d > /tmp/source.crt
+          printf '%s' "$APP_PRIVATE_KEY_B64" | base64 -d > /tmp/source.key
+          # Readable by the user occ runs as, and by nobody else. A blanket umask
+          # would also lock www-data out of the Nextcloud it needs.
+          chmod 600 /tmp/source.crt /tmp/source.key
+          chown www-data:www-data /tmp/source.crt /tmp/source.key
+          # Work under /tmp: www-data cannot be relied on to traverse the
+          # runner's workspace mount.
+          work=/tmp/signed/work
+          rm -rf /tmp/signed
+          mkdir -p "$work"
+          tar -xzf "build/$PACKAGE" -C "$work"
+          # occ runs as www-data and writes signature.json into the app.
+          chown -R www-data:www-data /tmp/signed
+
+          cp -an /usr/src/nextcloud/. /var/www/html/
+          chown -R www-data:www-data /var/www/html/config /var/www/html/data /var/www/html/custom_apps
+          password=$(openssl rand -hex 24)
+          su -s /bin/sh www-data -c "php /var/www/html/occ maintenance:install --database sqlite --admin-user ci --admin-pass $password --no-interaction" | tail -1
+          su -s /bin/sh www-data -c "php /var/www/html/occ integrity:sign-app --privateKey=/tmp/source.key --certificate=/tmp/source.crt --path=$work/source"
+          rm -f /tmp/source.key
+          if [ ! -f "$work/source/appinfo/signature.json" ]; then
+            echo "Signing produced no signature.json."
+            exit 1
+          fi
+
+          # What matters is not that we signed, but that a server accepts it.
+          # An app that is not enabled has its check skipped without a word.
+          cp -r "$work/source" /var/www/html/custom_apps/source
+          chown -R www-data:www-data /var/www/html/custom_apps/source
+          su -s /bin/sh www-data -c "php /var/www/html/occ app:enable source" | tail -1
+          set +e
+          report=$(su -s /bin/sh www-data -c "php /var/www/html/occ integrity:check-app source" 2>&1)
+          status=$?
+          set -e
+          echo "$report"
+          if [ "$status" -ne 0 ]; then
+            echo "The instance rejected the signature."
+            exit 1
+          fi
+          # A missing signature is reported without an error status.
+          case "$report" in
+            *"signature not found"*|*skipping*)
+              echo "The package carries no signature the instance can see."
+              exit 1
+              ;;
+          esac
+
+          php -r '$s = json_decode(file_get_contents($argv[1]), true); foreach (["hashes", "signature", "certificate"] as $k) { if (empty($s[$k])) { fwrite(STDERR, "signature.json has no $k\n"); exit(1); } } printf("signature.json covers %d files\n", count($s["hashes"]));' "$work/source/appinfo/signature.json"
+
+          mkdir -p signed
+          tar -czf "signed/$PACKAGE" -C "$work" source
+          (cd signed && sha256sum "$PACKAGE" > "$PACKAGE.sha256")
+          echo "signed=yes" >> "$GITHUB_OUTPUT"
+      - if: steps.sign.outputs.signed == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed
+          path: |
+            signed/*.tar.gz
+            signed/*.tar.gz.sha256
+          retention-days: 28
+
+  release:
+    needs: [package, sign]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.package.outputs.release == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.package.outputs.version }}
+      PACKAGE: ${{ needs.package.outputs.package }}
+      SOURCES: ${{ needs.package.outputs.sources }}
+      SIGNED: ${{ needs.sign.outputs.signed }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+      - if: env.SIGNED == 'yes'
+        uses: actions/download-artifact@v4
+        with:
+          name: signed
+          path: signed
+      - run: |
+          set -eu
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists — refusing to overwrite it."
+            exit 1
+          fi
+          app_dir=build
+          notes=build/release-notes.md
+          if [ "$SIGNED" = yes ]; then
+            app_dir=signed
+            echo "Uploading the signed package."
+            printf '\n\nSigned with the app certificate, ready for the App Store.\n' >> "$notes"
+          else
+            echo "Uploading an unsigned package — the App Store will not take it."
+          fi
+          # The source archive travels with the package; the AGPL asks for it at
+          # the same place.
+          gh release create "v$VERSION" \
+            --title "Source $VERSION" \
+            --target "$GITHUB_SHA" \
+            --notes-file "$notes" \
+            "$app_dir/$PACKAGE" "$app_dir/$PACKAGE.sha256" \
+            "build/$SOURCES" "build/$SOURCES.sha256"
+          echo "App Store download URL: https://github.com/$GH_REPO/releases/download/v$VERSION/$PACKAGE"
