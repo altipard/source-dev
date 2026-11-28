@@ -51,7 +51,8 @@ from the file's *Actions* menu.
 The editor follows the light or dark theme of your Nextcloud. To use a
 colour theme from VS Code instead — One Dark Pro, Dracula, Monokai, Nord,
 Solarized Dark, Tokyo Night, One Light, Quiet Light or Tokyo Night Light —
-click the gear next to **Save**. The choice is stored with your account.
+click the gear next to **Save**, or open **Personal settings > Source**. The
+choice is stored with your account.
 
 The bar at the bottom shows, as in VS Code, where the cursor is and how much is
 selected, the indentation, the line endings and the language.

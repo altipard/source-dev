@@ -51,7 +51,7 @@ tar -czf "$out/$tarball" -C "$out" source
 # The package is what users install: a missing bundle or a stray source tree
 # would only surface on their instance.
 contents=$(tar -tzf "$out/$tarball")
-for required in source/appinfo/info.xml source/js/main.mjs source/js/files.mjs source/templates/index.php source/img/app.svg source/COPYING source/THIRD-PARTY-NOTICES.md; do
+for required in source/appinfo/info.xml source/js/main.mjs source/js/files.mjs source/js/settings.mjs source/css/settings.css source/templates/index.php source/templates/settings-personal.php source/img/app.svg source/COPYING source/THIRD-PARTY-NOTICES.md; do
 	printf '%s\n' "$contents" | grep -qx "$required" || die "package is missing $required"
 done
 printf '%s\n' "$contents" | grep -qE '^source/css/.+\.css$' || die 'package has no stylesheet'

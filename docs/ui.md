@@ -274,6 +274,22 @@ Taste nie.
 - **Fokus** geht beim Öffnen in die Auswahl und beim Schließen zurück zu dem,
   was ihn vorher hatte: Zahnrad oder Editor.
 
+### Zweiter Ort: Persönliche Einstellungen > Source
+
+Wer eine Einstellung sucht, sucht sie dort, wo Nextcloud alle hat — auch ohne
+eine Datei offen zu haben. Deshalb steht dieselbe Auswahl zusätzlich als
+eigene Sektion in den persönlichen Einstellungen (`lib/Settings/Personal.php`,
+`PersonalSection.php`, Einstieg `src/settings.ts`). Beide Orte schreiben
+denselben Wert über `PUT /settings/theme`.
+
+- **Das Zahnrad bleibt beim Dialog** und springt nicht auf die
+  Einstellungsseite. Ein Theme beurteilt man am eigenen Code, und ein
+  Seitenwechsel würde den Editor samt ungespeicherter Änderungen verlassen.
+- **Eine kleine Vorschau** ersetzt auf der Einstellungsseite den fehlenden
+  Editor: eine Zeile Code in den Farben des gewählten Themes. Bei „Like
+  Nextcloud“ entfällt sie, das Ergebnis ist ja die Seite selbst.
+- Die Gruppierung der Auswahl (`themeGroups()`) teilen sich beide Orte.
+
 Im Browser geprüft: Wahl übersteht ein Neuladen, ein Wechsel des
 Nextcloud-Themes lässt ein gewähltes Theme stehen, Escape schließt, ungültige
 ID und unbekannter Schlüssel ergeben 400, ohne CSRF-Token 412.

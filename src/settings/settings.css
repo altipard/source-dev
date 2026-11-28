@@ -1,0 +1,28 @@
+#source-theme-label {
+	display: block;
+	margin-bottom: var(--default-grid-baseline);
+}
+
+#source-theme {
+	min-width: calc(var(--default-grid-baseline) * 60);
+	margin: 0;
+}
+
+#source-theme-preview {
+	max-width: calc(var(--default-grid-baseline) * 100);
+	margin-top: calc(var(--default-grid-baseline) * 3);
+	padding: calc(var(--default-grid-baseline) * 3);
+	border-radius: var(--border-radius-element);
+	font-family: var(--font-face-monospace, monospace);
+	white-space: pre;
+}
+
+#source-theme-preview[hidden] {
+	display: none;
+}
+
+#source-settings-status {
+	min-height: 1.4em;
+	margin-top: calc(var(--default-grid-baseline) * 2);
+	color: var(--color-text-maxcontrast);
+}

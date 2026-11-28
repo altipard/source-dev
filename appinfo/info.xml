@@ -28,4 +28,8 @@ silently: both versions are shown side by side.
 	<dependencies>
 		<nextcloud min-version="30" max-version="35"/>
 	</dependencies>
+	<settings>
+		<personal>OCA\Source\Settings\Personal</personal>
+		<personal-section>OCA\Source\Settings\PersonalSection</personal-section>
+	</settings>
 </info>
